@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vibe Coding UI/UX — Visual Guide</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>.vcard{content-visibility:auto;contain-intrinsic-size:360px}.vis{height:150px}</style>
+</head><body class="bg-slate-100 text-slate-800 antialiased">
+<header class="sticky top-0 z-40 bg-blue-700 text-white shadow">
+ <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+  <div class="mr-auto"><h1 class="text-lg font-bold leading-tight">🎨 Vibe Coding UI/UX — Visual Guide</h1>
+  <p class="text-xs text-blue-100">Har term: 🖼 screen picture · 💡 Hinglish matlab · 🗣 Claude ko bolne wali line</p></div>
+  <input id="q" type="search" placeholder="🔍 Search term ya prompt… (e.g. modal, toast, GST)" class="h-10 w-full sm:w-80 rounded-lg px-3 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-blue-300">
+ </div>
+ <nav id="tabs" class="max-w-7xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto text-sm"></nav>
+</header>
+<main class="max-w-7xl mx-auto px-4 py-4">
+ <div class="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+  <span class="inline-flex items-center gap-1 bg-white rounded-lg px-2 py-1 border"><span class="w-3 h-3 rounded ring-2 ring-pink-500"></span> Pink ring / label = yahi woh cheez hai jiska term hai</span>
+  <span id="count" class="ml-auto"></span>
+  <button id="copyall" class="h-8 px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50">⧉ Copy visible prompts</button>
+ </div>
+ <div id="grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+ <div id="empty" class="hidden text-center py-16 text-slate-500">🔎 Koi term nahi mila. Doosra word try karo.</div>
+</main>
+<div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-green-600 text-white text-sm px-3 py-2 rounded-lg shadow-lg">✓ Copied</div>
+<script>
+// ---------- mini-mockup helpers (all visuals are pure HTML + Tailwind) ----------
+const K = {p:'bg-blue-700 text-white', s:'border border-slate-300 bg-white text-slate-700', g:'text-blue-700', d:'bg-red-600 text-white', ok:'bg-green-600 text-white', x:'bg-slate-200 text-slate-400'};
+const B = (t,k='p',x='') => `<span class="inline-flex items-center justify-center h-6 px-2 rounded-md text-[10px] font-medium whitespace-nowrap ${K[k]} ${x}">${t}</span>`;
+const I = (v='',x='',ph=false) => `<div class="h-6 w-full rounded-md border border-slate-300 bg-white px-2 flex items-center gap-1 text-[10px] ${ph?'text-slate-400':'text-slate-700'} ${x}">${v}</div>`;
+const L = (t,r) => `<div class="text-[9px] font-medium text-slate-600 mb-0.5">${t}${r?' <span class="text-red-600">*</span>':''}</div>`;
+const F = (l,v='',r=false,x='',ph=false) => `<div class="min-w-0">${L(l,r)}${I(v,x,ph)}</div>`;
+const G = (w='w-full',h='h-1.5',c='bg-slate-300') => `<div class="${w} ${h} ${c} rounded shrink-0"></div>`;
+const SB = (act=1,n=5,w='w-14',labels=false) => `<div class="${w} shrink-0 bg-blue-700 p-1.5 flex flex-col gap-1"><div class="h-3 w-8 bg-white/80 rounded mb-1"></div>${Array.from({length:n},(_,i)=>labels?`<div class="text-[8px] px-1 rounded ${i===act?'bg-white/30 text-white':'text-blue-100'}">${labels[i]||''}</div>`:`<div class="h-2.5 rounded ${i===act?'bg-white/50':'bg-white/15'}"></div>`).join('')}</div>`;
+const TB = (x='',mid='') => `<div class="h-6 shrink-0 bg-white border-b border-slate-200 flex items-center px-2 gap-1.5 ${x}"><span class="text-slate-500">☰</span><div class="h-3 w-14 bg-slate-100 rounded"></div>${mid}<div class="flex-1"></div><span class="text-[9px]">🔔</span><span class="w-4 h-4 rounded-full bg-blue-600 text-white text-[7px] flex items-center justify-center">MK</span></div>`;
+const BODY = (inner,x='') => `<div class="flex-1 p-2 flex flex-col gap-1.5 overflow-hidden min-w-0 ${x}">${inner}</div>`;
+const SHELL = (inner,sb=SB(),tb=TB()) => `<div class="flex w-full h-full">${sb}<div class="flex-1 flex flex-col min-w-0">${tb}${BODY(inner)}</div></div>`;
+const C = (inner,x='') => `<div class="bg-white rounded-lg border border-slate-200 p-2 ${x}">${inner}</div>`;
+const num = c => /^[₹\-+]?[\d.,%]+( kg)?$/.test(c);
+const TR = (cells,x='') => `<div class="flex border-b border-slate-100 ${x}">${cells.map(c=>`<div class="flex-1 px-1 py-[3px] truncate ${num(c)?'text-right tabular-nums':''}">${c}</div>`).join('')}</div>`;
+const TBL = (h,rows,x='') => `<div class="bg-white rounded-lg border border-slate-200 overflow-hidden text-[9px] ${x}">${TR(h,'bg-slate-50 font-semibold text-slate-500')}${rows.map(r=>TR(r)).join('')}</div>`;
+const PH = (inner,x='') => `<div class="mx-auto h-full w-[84px] rounded-xl border-2 border-slate-700 bg-white overflow-hidden relative flex flex-col ${x}">${inner}</div>`;
+const CEN = (inner,x='') => `<div class="w-full h-full flex items-center justify-center gap-2 p-2 ${x}">${inner}</div>`;
+const COL = (inner,x='') => `<div class="w-full h-full flex flex-col justify-center gap-1.5 p-3 ${x}">${inner}</div>`;
+const PC = {gray:'bg-slate-200 text-slate-700', green:'bg-green-100 text-green-700', red:'bg-red-100 text-red-700', amber:'bg-amber-100 text-amber-800', blue:'bg-blue-100 text-blue-700'};
+const PILL = (t,c='gray',x='') => `<span class="inline-flex items-center px-1.5 py-[1px] rounded-full text-[9px] font-medium whitespace-nowrap ${PC[c]} ${x}">${t}</span>`;
+const ANN = (t,pos) => `<span class="absolute ${pos} z-30 bg-pink-500 text-white text-[8px] leading-none px-1 py-[2px] rounded shadow whitespace-nowrap">${t}</span>`;
+const HL = 'ring-2 ring-pink-500 ring-offset-1';
+const LINES = (n,x='') => Array.from({length:n},(_,i)=>G(['w-full','w-5/6','w-2/3','w-4/5'][i%4],'h-1.5','bg-slate-300')).join('');
+const DIM = `<div class="absolute inset-0 bg-slate-900/50 z-10"></div>`;
+const AV = (t,c='bg-blue-600',x='') => `<span class="inline-flex w-5 h-5 rounded-full ${c} text-white text-[7px] font-semibold items-center justify-center ring-2 ring-white ${x}">${t}</span>`;
+const KPI = (t,v,tr='+8.2% ↑',grad='from-blue-600 to-indigo-500') => `<div class="rounded-lg bg-gradient-to-br ${grad} text-white p-1.5 flex flex-col"><div class="flex justify-between text-[8px] opacity-90"><span>${t}</span><span class="bg-white/25 rounded px-1">${tr}</span></div><div class="text-sm font-bold leading-tight">${v}</div><svg viewBox="0 0 60 14" class="w-full h-3"><polyline fill="none" stroke="white" stroke-width="1.5" points="0,11 10,8 20,9 30,5 40,7 50,3 60,4"/></svg></div>`;
+const CHK = (on,t) => `<div class="flex items-center gap-1"><span class="w-3 h-3 rounded-[3px] border ${on?'bg-blue-700 border-blue-700 text-white':'border-slate-400 bg-white'} text-[8px] flex items-center justify-center">${on?'✓':''}</span>${t}</div>`;
+const RAD = (on,t) => `<div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full border ${on?'border-blue-700':'border-slate-400'} bg-white flex items-center justify-center">${on?'<span class="w-1.5 h-1.5 rounded-full bg-blue-700"></span>':''}</span>${t}</div>`;
+const SW = on => `<span class="inline-flex w-7 h-4 rounded-full ${on?'bg-blue-700':'bg-slate-300'} p-[2px] ${on?'justify-end':''}"><span class="w-3 h-3 rounded-full bg-white shadow"></span></span>`;
+const MENU = (items,x='') => `<div class="bg-white rounded-lg shadow-lg border border-slate-200 py-1 text-[9px] w-24 ${x}">${items.map(i=>i==='-'?'<div class="border-t border-slate-100 my-0.5"></div>':`<div class="px-2 py-[2px] ${/Delete|Sign out/.test(i)?'text-red-600':''} ${i.startsWith('*')?'bg-blue-50 text-blue-700':''}">${i.replace('*','')}</div>`).join('')}</div>`;
+const LISTPAGE = (x='') => SHELL(`<div class="flex justify-between items-center"><b class="text-[11px]">Purchase Orders</b>${B('+ New')}</div>`+TBL(['PO No','Vendor','Amount'],[['PO-0012','Vardhman','₹42,500'],['PO-0013','Nahar','₹18,200'],['PO-0014','Trident','₹9,750']]));
+const PHONEBAR = `<div class="h-5 bg-blue-700 text-white flex items-center px-1.5 text-[8px] gap-1 shrink-0"><span>☰</span><b>Sarv ERP</b></div>`;
+
+const S1 = [
+// 1 App shell
+["Har page ke around ek fixed frame: left me sidebar, upar top bar, beech me content jo scroll hota hai. Pura ERP isi frame ke andar chalta hai.",
+ SHELL(`<div class="grid grid-cols-3 gap-1">${G('h-8','h-8','bg-white border')}${G('h-8','h-8','bg-white border')}${G('h-8','h-8','bg-white border')}</div>${C(LINES(3),'flex-1 flex flex-col gap-1')}`)+ANN('sidebar','left-1 bottom-2')+ANN('top bar','right-8 top-7')+ANN('content','right-2 bottom-2')],
+// 2 Sidebar
+["Left side ka vertical menu jisme modules ke icon + naam hote hain. Collapse karke chhota kar sakte ho.",
+ SHELL(C(LINES(4),'flex-1 flex flex-col gap-1'),SB(1,6,'w-20 '+HL,['🏠 Dashboard','📦 Purchase','🏭 Warehouse','⚙ Mfg','✅ Quality','💰 Finance']))],
+// 3 Icon rail
+["Sidebar collapse hone par sirf icons ki patli patti bachti hai. Hover karne par tooltip me naam dikhta hai.",
+ `<div class="flex h-full w-full"><div class="w-7 bg-blue-700 flex flex-col items-center gap-2 pt-2 text-[11px] ${HL}"><span>🏠</span><span class="bg-white/30 rounded px-0.5">📦</span><span>🏭</span><span>⚙</span><span>✅</span></div><span class="absolute left-9 top-[34px] bg-slate-800 text-white text-[8px] px-1.5 py-0.5 rounded">Purchase</span><div class="flex-1 flex flex-col">${TB()}${BODY(C(LINES(4),'flex-1 flex flex-col gap-1'))}</div></div>`],
+// 4 Top bar
+["Page ke upar ki patti: logo, search, notification bell aur user avatar. Sticky hoti hai, scroll karne par bhi dikhti rahe.",
+ SHELL(C(LINES(5),'flex-1 flex flex-col gap-1'),SB(),TB(HL))+ANN('top bar','right-2 top-8')],
+// 5 Hamburger
+["Teen line wala icon (☰). Mobile pe sidebar chhupa rehta hai, is button se khulta hai.",
+ PH(`<div class="h-5 bg-white border-b flex items-center px-1.5 gap-1"><span class="text-[11px] rounded ${HL}">☰</span><b class="text-[8px]">Sarv ERP</b></div><div class="p-1.5 flex flex-col gap-1">${LINES(6)}</div>`)],
+// 6 Drawer
+["Screen ke kinare se slide hokar aane wala panel (mobile menu). Peeche page dim ho jata hai.",
+ PH(`${PHONEBAR}<div class="p-1.5 flex flex-col gap-1">${LINES(6)}</div>${DIM}<div class="absolute left-0 top-0 bottom-0 w-14 bg-blue-700 z-20 p-1 flex flex-col gap-1 text-[7px] text-white"><b>Menu</b><span>Dashboard</span><span class="bg-white/30 rounded px-0.5">Purchase</span><span>Store</span><span>Mfg</span></div>`)+ANN('drawer →','left-2 bottom-2')],
+// 7 Breadcrumb
+["Aap kahan ho uska raasta: Home › Purchase › PO-0012. Har hissa clickable hota hai, ek click me peeche jao.",
+ SHELL(`<div class="text-[9px] text-slate-500 px-1 py-0.5 rounded ${HL}"><u class="text-blue-700">Home</u> › <u class="text-blue-700">Purchase</u> › <b class="text-slate-800">PO-0012</b></div>${C(LINES(4),'flex-1 flex flex-col gap-1')}`)],
+// 8 Page header
+["Page ke title wali row: left me naam, right me main button (+ New). User ko turant samajh aata hai page kya hai.",
+ SHELL(`<div class="flex justify-between items-center bg-white rounded-md p-1 ${HL}"><b class="text-[11px]">Purchase Orders</b>${B('+ New PO')}</div>${C(LINES(4),'flex-1 flex flex-col gap-1')}`)],
+// 9 Footer
+["Page ke neeche ki patli patti: app version, saal, support link.",
+ `<div class="flex flex-col h-full w-full">${TB()}${BODY(C(LINES(4),'flex-1 flex flex-col gap-1'))}<div class="h-5 bg-white border-t flex items-center justify-between px-2 text-[8px] text-slate-500 ${HL}"><span>Sarv ERP v2.1</span><span>© 2026</span></div></div>`],
+// 10 Sticky
+["Element jo scroll karte waqt bhi upar chipka rehta hai, jaise table ka header. Neeche rows scroll hoti rehti hain.",
+ CEN(`<div class="w-48 h-28 bg-white rounded-lg border overflow-hidden relative text-[9px]"><div class="bg-slate-800 text-white flex px-1 py-1 font-semibold ${HL}"><span class="flex-1">Item</span><span class="flex-1 text-right">Qty</span></div>${['Yarn 2/30','Dye Red','Poly Bag','Carton','Label'].map((r,i)=>`<div class="flex px-1 py-[3px] border-b ${i<1?'opacity-30':''}"><span class="flex-1">${r}</span><span class="flex-1 text-right">${(i+3)*12}</span></div>`).join('')}<div class="absolute right-0 top-5 w-1 h-8 bg-slate-400 rounded"></div></div>`)+ANN('header chipka rehta hai','right-3 top-3')],
+// 11 Fixed vs sticky
+["Fixed = poori screen pe ek jagah atka (kabhi nahi hilta). Sticky = apne card ke andar scroll ke baad chipakta hai.",
+ CEN(`<div class="w-24 h-28 bg-white border rounded relative overflow-hidden"><div class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-blue-700 text-white text-[8px] flex items-center justify-center">+</div><div class="p-1 flex flex-col gap-1">${LINES(6)}</div><div class="absolute top-0 left-0 bg-slate-800 text-white text-[8px] px-1">FIXED</div></div><div class="w-24 h-28 bg-slate-50 border rounded p-1"><div class="bg-white border rounded h-full overflow-hidden"><div class="bg-blue-700 text-white text-[8px] px-1">STICKY header</div><div class="p-1 flex flex-col gap-1">${LINES(5)}</div></div></div>`)],
+// 12 Container
+["Content ko beech me ek max-width box me rakhna, taaki badi screen pe lines bahut lambi na ho.",
+ `<div class="w-full h-full bg-slate-200 flex justify-center p-2 relative"><div class="w-2/3 bg-white rounded p-2 flex flex-col gap-1 ${HL}">${LINES(6)}</div><span class="absolute left-2 top-1/2 text-[9px] text-slate-500">← khali →</span></div>`],
+// 13 Full-bleed
+["Content screen ke ek kinare se doosre kinare tak, koi side margin nahi. Dashboard / banner ke liye.",
+ `<div class="w-full h-full bg-slate-200 flex flex-col justify-center gap-1"><div class="h-14 bg-gradient-to-r from-blue-700 to-indigo-500 text-white text-[10px] flex items-center justify-center ${HL}">← edge to edge →</div>${LINES(2)}</div>`],
+// 14 Grid
+["Barabar columns aur rows ka jaal. Desktop pe 4 card, tablet pe 2, mobile pe 1.",
+ CEN(`<div class="grid grid-cols-4 gap-1 w-44">${Array.from({length:8},()=>`<div class="h-8 bg-white border rounded ${''}"></div>`).join('')}</div><div class="grid grid-cols-2 gap-1 w-12">${Array.from({length:4},()=>`<div class="h-6 bg-white border rounded"></div>`).join('')}</div><div class="grid grid-cols-1 gap-1 w-5">${Array.from({length:3},()=>`<div class="h-4 bg-white border rounded"></div>`).join('')}</div>`)],
+// 15 Flex row
+["Items ek hi line me, jaise label left aur value right corner pe dhakel do (justify-between).",
+ COL(C(`<div class="flex justify-between items-center ${HL} rounded px-1"><span>Grand Total</span><b>₹1,24,500</b></div><div class="flex justify-between px-1 mt-1 text-slate-500"><span>Tax</span><span>₹18,990</span></div>`))+ANN('← label ... value →','left-4 top-3')],
+// 16 Flex column
+["Items ek ke neeche ek (vertical stack), barabar spacing ke saath.",
+ COL(['General','Delivery','Payment'].map(t=>`<div class="bg-white border rounded px-2 py-1 ${HL}">${t}</div>`).join(''))],
+// 17 Gap
+["Do bhai-elements (cards) ke beech ki fixed khali jagah, jaise 16px.",
+ CEN(`<div class="flex"><div class="w-12 h-14 bg-white border rounded"></div><div class="w-4 bg-pink-300/70 flex items-center justify-center text-[7px]">16</div><div class="w-12 h-14 bg-white border rounded"></div><div class="w-4 bg-pink-300/70 flex items-center justify-center text-[7px]">16</div><div class="w-12 h-14 bg-white border rounded"></div></div>`)+ANN('gap','left-1/2 top-4')],
+// 18 Padding
+["Box ke ANDAR, border aur content ke beech ki jagah.",
+ CEN(`<div class="bg-green-200 p-3 rounded-lg border-2 border-green-500"><div class="bg-white px-3 py-2 rounded text-[9px]">Content</div></div>`)+ANN('green = padding (andar)','left-2 top-2')],
+// 19 Margin
+["Box ke BAAHAR, doosre elements se doori. Extra margin ho to heading ke upar faltu gap dikhta hai.",
+ CEN(`<div class="bg-orange-200 p-3 rounded border-2 border-dashed border-orange-400"><div class="bg-white border-2 border-slate-400 px-3 py-2 rounded text-[9px]">Heading</div></div>`)+ANN('orange = margin (baahar)','left-2 top-2')],
+// 20 Gutter
+["Grid ke columns ke beech ki khaali patti (column gap).",
+ CEN(`<div class="flex h-24">${[0,1,2].map(i=>`<div class="w-12 bg-white border rounded"></div>${i<2?'<div class="w-5 bg-pink-200 border-x border-dashed border-pink-400"></div>':''}`).join('')}</div>`)+ANN('gutter 24px','left-1/2 bottom-2')],
+// 21 Whitespace
+["Saans lene ki jagah. Bahut cramped form padhna mushkil; thodi khali jagah se clean lagta hai.",
+ CEN(`<div class="w-24 bg-white border rounded p-0.5 text-[7px] leading-none flex flex-col gap-0">${['Name','Qty','Rate','Unit','Tax'].map(t=>`<div class="border">${t}</div>`).join('')}<span class="text-red-600 text-center">❌ cramped</span></div><div class="w-24 bg-white border rounded p-2 text-[8px] flex flex-col gap-1.5">${['Name','Qty','Rate'].map(t=>`<div class="border rounded px-1">${t}</div>`).join('')}<span class="text-green-600 text-center">✅ airy</span></div>`)],
+// 22 Density
+["Rows kitni paas-paas. Compact = zyada data ek screen pe, Comfortable = aaram se padhne layak.",
+ CEN(`<div class="w-24"><div class="text-[8px] mb-0.5">Compact</div>${TBL(['Item','Qty'],[['A','10'],['B','12'],['C','8'],['D','4']],'[&>div>div]:py-0')}</div><div class="w-24"><div class="text-[8px] mb-0.5">Comfortable</div>${TBL(['Item','Qty'],[['A','10'],['B','12']],'[&>div>div]:py-1.5')}</div>`)],
+// 23 Master-detail
+["Left me list, right me selected record ki poori detail. Click karo, right side badal jati hai.",
+ `<div class="flex h-full w-full gap-1 p-2"><div class="w-2/5 bg-white border rounded text-[9px]">${['SO-101','SO-102','SO-103','SO-104'].map((t,i)=>`<div class="px-1.5 py-1 border-b ${i===1?'bg-blue-50 text-blue-700 font-semibold':''}">${t}</div>`).join('')}</div><div class="flex-1 bg-white border rounded p-1.5 flex flex-col gap-1"><b class="text-[10px]">SO-102 · Reliance</b>${LINES(5)}</div></div>`+ANN('list','left-3 bottom-2')+ANN('detail','right-3 bottom-2')],
+// 24 Split view
+["Do panes jinke beech ka divider drag karke size badal sakte ho.",
+ `<div class="flex h-full w-full p-2"><div class="w-1/2 bg-white border rounded p-1 flex flex-col gap-1">${LINES(5)}</div><div class="w-3 flex items-center justify-center cursor-col-resize"><div class="w-1 h-10 bg-pink-500 rounded"></div></div><div class="flex-1 bg-white border rounded p-1 flex flex-col gap-1">${LINES(5)}</div></div>`+ANN('⇔ drag','left-1/2 top-2 -translate-x-1/2')],
+// 25 Three-column
+["Teen column: left filters, beech me results, right me preview.",
+ `<div class="flex h-full w-full gap-1 p-2 text-[8px]"><div class="w-1/5 bg-white border rounded p-1 flex flex-col gap-1"><b>Filters</b>${CHK(1,'Draft')}${CHK(0,'Done')}</div><div class="flex-1 bg-white border rounded p-1 flex flex-col gap-1"><b>Results</b>${LINES(5)}</div><div class="w-1/3 bg-white border rounded p-1 flex flex-col gap-1"><b>Preview</b>${G('w-full','h-8','bg-slate-200')}${LINES(2)}</div></div>`],
+// 26 Card
+["Gol-kone wala white box jo related content ko ek group me rakhta hai, halki shadow ke saath.",
+ CEN(`<div class="bg-white rounded-xl shadow-md p-3 w-40 flex flex-col gap-1 ${HL}"><b class="text-[10px]">Vendor Details</b>${LINES(3)}</div>`)],
+// 27 Panel
+["Section box jiske upar title bar hota hai, jaise 'Items'.",
+ COL(`<div class="bg-white border rounded-lg overflow-hidden ${HL}"><div class="bg-slate-100 px-2 py-1 font-semibold text-[9px] flex justify-between"><span>Items</span><span>▾</span></div><div class="p-2 flex flex-col gap-1">${LINES(3)}</div></div>`)],
+// 28 Divider
+["Patli horizontal line jo do hisson ko alag karti hai.",
+ COL(C(`<div class="grid grid-cols-2 gap-1">${F('Vendor','Nahar')}${F('Date','20-11-2026')}</div><div class="border-t-2 border-pink-500 my-2"></div><div class="flex justify-between"><span>Total</span><b>₹42,500</b></div>`))],
+// 29 Tabs
+["Labels ki row jo ek hi jagah me alag content dikhati hai. Active tab underline hota hai.",
+ COL(C(`<div class="flex gap-3 border-b text-[9px] mb-1.5">${['Details','Addresses','Attachments','History'].map((t,i)=>`<span class="pb-1 ${i===0?'border-b-2 border-blue-700 text-blue-700 font-semibold':'text-slate-500'}">${t}</span>`).join('')}</div>${LINES(3)}`))],
+// 30 Vertical tabs
+["Tabs left side me upar-neeche. Settings page ke liye best.",
+ `<div class="flex h-full w-full p-2 gap-1"><div class="w-20 bg-white border rounded text-[9px] py-1">${['General','Users','Taxes','Printing'].map((t,i)=>`<div class="px-2 py-1 ${i===1?'border-l-2 border-blue-700 bg-blue-50 text-blue-700 font-semibold':''}">${t}</div>`).join('')}</div><div class="flex-1 bg-white border rounded p-2 flex flex-col gap-1">${LINES(5)}</div></div>`],
+// 31 Accordion
+["Ek ke neeche ek sections jo click pe khulte hain. Ek kholo to baaki band (one open at a time).",
+ COL(['▸ Purchase','▾ Warehouse','▸ Manufacturing'].map((t,i)=>`<div class="bg-white border rounded"><div class="px-2 py-1 font-medium text-[9px] ${i===1?'text-blue-700':''}">${t}</div>${i===1?`<div class="px-4 pb-1 text-[8px] text-slate-500 flex flex-col"><span>• Stock</span><span>• GRN</span></div>`:''}</div>`).join(''))],
+// 32 Collapsible section
+["Ek section jise band/khol sakte ho; app yaad rakhta hai ki aapne band kiya tha.",
+ COL(C(`<div class="flex justify-between text-[9px] font-semibold"><span>Terms & Conditions</span><span class="text-blue-700">▸ dikhao</span></div>`,HL)+C(`<div class="flex justify-between text-[9px] font-semibold mb-1"><span>Items</span><span class="text-blue-700">▾ chhupao</span></div>${LINES(2)}`))],
+// 33 Wizard
+["Lamba form 3–4 numbered steps me tod do, Back / Next ke saath. Ek baar me ek step.",
+ COL(`<div class="flex items-center gap-1 text-[8px]">${[1,2,3,4].map(n=>`<span class="w-4 h-4 rounded-full flex items-center justify-center ${n<=2?'bg-blue-700 text-white':'bg-slate-300'}">${n}</span>${n<4?`<div class="flex-1 h-0.5 ${n<2?'bg-blue-700':'bg-slate-300'}"></div>`:''}`).join('')}</div>${C(`<b class="text-[9px]">Step 2: Delivery</b>${F('Address','Ganaur, Sonipat')}`)}<div class="flex justify-between">${B('← Back','s')}${B('Next →')}</div>`)],
+// 34 Stage stepper
+["Dots jo line se jude hain, process ki stage dikhate hain. Hara = ho gaya, Neela = chal raha.",
+ COL(`<div class="flex items-start">${['Knitting','Dyeing','Printing','Shearing','Packing'].map((t,i)=>`<div class="flex-1 flex flex-col items-center relative">${i>0?`<div class="absolute top-2 right-1/2 w-full h-0.5 ${i<=2?'bg-green-600':'bg-slate-300'}"></div>`:''}<span class="relative z-10 w-4 h-4 rounded-full text-[8px] flex items-center justify-center ${i<2?'bg-green-600 text-white':i===2?'bg-blue-700 text-white ring-2 ring-blue-200':'bg-slate-300'}">${i<2?'✓':i+1}</span><span class="text-[7px] mt-0.5">${t}</span></div>`).join('')}</div>`)],
+// 35 Hero
+["Page ke top pe bada banner: headline, chhota text aur ek button.",
+ `<div class="w-full h-full flex flex-col"><div class="flex-1 bg-gradient-to-br from-blue-700 to-indigo-600 text-white flex flex-col items-center justify-center gap-1 ${HL}"><b class="text-[13px]">Sarv India ERP</b><span class="text-[9px] opacity-80">Factory ka poora data ek jagah</span>${B('Get Started','s')}</div><div class="h-6 bg-white flex gap-1 p-1">${G('w-1/3','h-full','bg-slate-200')}${G('w-1/3','h-full','bg-slate-200')}${G('w-1/3','h-full','bg-slate-200')}</div></div>`],
+// 36 Above the fold
+["Jo bina scroll kiye pehli nazar me dikh jaye. Sabse zaroori cheez (KPIs) yahin rakho.",
+ `<div class="w-full h-full p-2 flex flex-col gap-1 relative"><div class="grid grid-cols-3 gap-1">${KPI('Prod','2,450 kg')}${KPI('Eff','86%','+2%','from-emerald-600 to-teal-500')}${KPI('Stock','12 t','-1%','from-amber-500 to-orange-500')}</div><div class="border-t-2 border-dashed border-pink-500 relative"></div><div class="opacity-40 flex flex-col gap-1">${LINES(3)}</div></div>`+ANN('— fold (screen yahan khatam) —','right-2 top-[78px]')],
+// 37 Viewport
+["Screen ka jitna hissa abhi dikh raha hai. 'Fill viewport' = page bilkul screen ki height ka, page-level scroll nahi.",
+ CEN(`<div class="w-40 h-28 border-4 border-slate-700 rounded-md relative bg-white flex flex-col"><div class="h-3 bg-slate-700"></div><div class="flex-1 border-2 border-dashed border-pink-500 m-1 flex items-center justify-center text-[9px] text-pink-600">100vh = viewport</div></div>`)],
+// 38 Scroll container
+["Sirf ek box ke andar scroll, baaki page sthir. Jaise sirf table body scroll ho.",
+ SHELL(`<b class="text-[10px]">Stock Ledger</b><div class="flex-1 bg-white border rounded relative overflow-hidden ${HL}">${TR(['Date','Item','Qty'],'bg-slate-50 font-semibold text-[9px]')}<div class="text-[9px]">${[1,2,3,4,5].map(i=>TR([i+'-11','Yarn',''+i*10])).join('')}</div><div class="absolute right-0.5 top-5 w-1 h-6 bg-slate-400 rounded"></div></div>`)],
+// 39 Overflow
+["Content box se bahar nikal raha hai (bug). Mobile pe aksar side me faltu scroll aa jata hai.",
+ CEN(`<div class="w-24 h-24 border-2 border-slate-700 rounded-lg bg-white relative p-1"><div class="w-36 h-5 bg-red-200 border border-red-500 text-[8px] text-red-700 px-1">Very-long-table-row-text-here</div></div>`)+ANN('❌ box se baahar','right-4 bottom-4')],
+// 40 Horizontal scroll
+["Bahut chaudi table ko sirf apne box ke andar left-right scroll karne do, page ko nahi.",
+ COL(`<div class="bg-white border rounded overflow-hidden"><div class="flex text-[8px] font-semibold bg-slate-50">${['Item','Lot','GSM','Shade','Qty','Rate','Amt'].map(t=>`<span class="w-12 shrink-0 px-1 py-1">${t}</span>`).join('')}</div><div class="flex text-[8px]">${['Mink','L-22','450','Red','120','₹380','₹45k'].map(t=>`<span class="w-12 shrink-0 px-1 py-1">${t}</span>`).join('')}</div><div class="h-1.5 bg-slate-100 m-1 rounded"><div class="h-1.5 w-1/3 bg-pink-500 rounded"></div></div></div>`)+ANN('⇆ sirf table scroll','right-3 bottom-4')],
+// 41 Layering / z-index
+["Kaun kiske upar dikhega. Dropdown table ke peeche chhup raha ho to z-index badhao.",
+ COL(`<div class="relative">${I('Vendor ▾')}${MENU(['*Nahar','Vardhman','Trident'],'absolute left-0 top-7 z-20 '+HL)}</div>${TBL(['Item','Qty'],[['Yarn','10'],['Dye','4']],'opacity-70')}`)+ANN('z-index: upar','right-3 top-11')],
+// 42 Backdrop
+["Popup ke peeche ki dim (kali transparent) layer, taaki dhyaan sirf popup pe rahe.",
+ `${LISTPAGE()}${DIM}<div class="absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-32 bg-white rounded-lg p-2 shadow-xl text-[9px] flex flex-col gap-1"><b>New PO</b>${LINES(2)}</div>`+ANN('backdrop','left-2 top-2')],
+// 43 FAB
+["Floating Action Button: neeche-right gol button jo hamesha dikhta hai, sabse common kaam ke liye.",
+ PH(`${PHONEBAR}<div class="p-1.5 flex flex-col gap-1">${LINES(8)}</div><span class="absolute right-1.5 bottom-2 w-6 h-6 rounded-full bg-blue-700 text-white shadow-lg flex items-center justify-center text-sm ${HL}">+</span>`)],
+// 44 Bottom nav
+["Phone me neeche icons ki tab bar (Home, Orders, Stock, Profile). Angootha aaram se pahunchta hai.",
+ PH(`${PHONEBAR}<div class="flex-1 p-1.5 flex flex-col gap-1">${LINES(5)}</div><div class="h-6 border-t flex justify-around items-center text-[10px] ${HL}"><span class="text-blue-700">🏠</span><span>📦</span><span>🏭</span><span>👤</span></div>`)],
+// 45 Toolbar
+["Table ke upar action buttons ki row: New, Export, Refresh.",
+ SHELL(`<div class="flex gap-1 bg-white rounded p-1 ${HL}">${B('+ New')}${B('⬇ Export','s')}${B('⟳ Refresh','s')}<div class="flex-1"></div>${I('🔍 Search','w-20',true)}</div>${TBL(['GRN','Vendor','Qty'],[['GRN-01','Nahar','500'],['GRN-02','Trident','220']])}`)],
+// 46 Action bar
+["Neeche chipki patti jisme Save / Cancel hamesha dikhte hain, lamba form scroll karte waqt bhi.",
+ `<div class="w-full h-full flex flex-col"><div class="flex-1 p-2 flex flex-col gap-1">${F('Item','Mink Blanket 2-ply')}${F('Qty','120')}${LINES(2)}</div><div class="h-8 bg-white border-t shadow flex items-center justify-end gap-1 px-2 ${HL}">${B('Cancel','s')}${B('Save')}</div></div>`],
+// 47 Status ribbon
+["Card ke top-right corner me rangeen tirchhi patti jo document ka status batati hai.",
+ CEN(`<div class="relative w-44 h-24 bg-white border rounded-lg overflow-hidden p-2 flex flex-col gap-1"><b class="text-[10px]">PO-0012</b>${LINES(3)}<div class="absolute -right-7 top-3 rotate-45 bg-green-600 text-white text-[8px] font-bold px-8 py-0.5 ${''}">APPROVED</div></div>`)],
+// 48 Menu search
+["Sidebar ke upar search box; type karo to menu filter ho jata hai.",
+ `<div class="flex h-full w-full"><div class="w-24 bg-blue-700 p-1.5 flex flex-col gap-1 text-[8px] text-blue-100"><div class="bg-white text-slate-700 rounded px-1 py-0.5 ${HL}">🔍 grn</div><span class="bg-white/30 text-white rounded px-1">GRN Entry</span><span class="px-1">GRN Report</span></div><div class="flex-1 p-2 flex flex-col gap-1">${LINES(6)}</div></div>`],
+// 49 Active item
+["Jis page pe ho, uska menu item highlight (halka background) hota hai.",
+ SHELL(C(LINES(4),'flex-1 flex flex-col gap-1'),SB(2,5,'w-20',['Dashboard','Purchase','Warehouse','Mfg','Quality']))+ANN('← active','left-[84px] top-[52px]')],
+// 50 Nested menu
+["Menu ke andar menu (2 level). Purchase › Orders, Purchase › Vendors.",
+ `<div class="flex h-full w-full"><div class="w-28 bg-blue-700 p-1.5 flex flex-col gap-0.5 text-[8px] text-blue-100"><span>🏠 Dashboard</span><span class="text-white font-semibold">📦 Purchase ▾</span><span class="pl-4">PR</span><span class="pl-4 bg-white/30 text-white rounded">Purchase Order</span><span class="pl-4">Vendors ▸</span><span>🏭 Warehouse</span></div><div class="flex-1 p-2 flex flex-col gap-1">${LINES(6)}</div></div>`],
+// 51 Mega menu
+["Ek bada dropdown jisme kai columns me links hote hain. Bahut saare reports ke liye.",
+ `<div class="w-full h-full p-2 relative"><div class="flex gap-2 text-[9px] bg-white border rounded px-2 py-1"><span>Sales</span><span class="text-blue-700 font-semibold">Reports ▾</span><span>Admin</span></div><div class="absolute left-2 right-2 top-9 bg-white shadow-xl border rounded-lg p-2 grid grid-cols-3 gap-2 text-[8px] ${HL}">${[['Production','Daily','Shift','Machine'],['Stock','Ledger','Ageing','Reorder'],['Sales','Orders','Dispatch','Party']].map(c=>`<div class="flex flex-col gap-0.5"><b>${c[0]}</b>${c.slice(1).map(x=>`<span class="text-slate-500">${x}</span>`).join('')}</div>`).join('')}</div></div>`],
+// 52 Context switcher
+["Top bar me pill jisse unit / company badal sakte ho, page wahi rehta hai.",
+ SHELL(C(LINES(4),'flex-1 flex flex-col gap-1'),SB(),TB('',`<span class="ml-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[8px] ${HL}">🏭 Sarv India Unit-2 ▾</span>`))],
+// 53 User menu
+["Avatar pe click karo to dropdown: Profile, Settings, Sign out.",
+ SHELL(C(LINES(4),'flex-1 flex flex-col gap-1'))+MENU(['👤 Profile','⚙ Settings','-','Sign out'],'absolute right-1 top-7 z-20 '+HL)],
+// 54 Notification bell
+["Ghanti icon pe laal number = kitne unread alerts. Click karo to list khulti hai.",
+ CEN(`<div class="relative text-2xl ${''}">🔔<span class="absolute -top-1 -right-2 bg-red-600 text-white text-[8px] rounded-full px-1">3</span></div><div class="bg-white rounded-lg shadow border w-36 text-[8px] ${HL}">${['⚠ KNT-02 down 20 min','📦 Yarn stock low','✅ PO-0012 approved'].map(t=>`<div class="px-2 py-1 border-b">${t}</div>`).join('')}</div>`)],
+// 55 Inspector
+["Table ki row pe click karo, right side panel me us record ki details khul jati hain (page nahi badalta).",
+ `<div class="flex h-full w-full p-2 gap-1"><div class="flex-1">${TBL(['Machine','Eff'],[['KNT-01','88%'],['KNT-02','61%'],['KNT-03','92%']])}</div><div class="w-24 bg-white border rounded p-1.5 flex flex-col gap-1 shadow ${HL}"><div class="flex justify-between"><b class="text-[9px]">KNT-02</b><span>×</span></div>${PILL('Down','red')}${LINES(3)}</div></div>`],
+// 56 Aspect ratio
+["Chaudai : uchaai ka fixed anupat. Chart card hamesha 16:9 rahe, chahe screen kitni bhi ho.",
+ CEN(`<div class="w-40 aspect-video bg-white border-2 border-pink-500 rounded flex items-center justify-center text-[10px]">16 : 9</div><div class="w-12 aspect-square bg-white border rounded flex items-center justify-center text-[8px]">1:1</div>`)],
+// 57 Alignment
+["Numbers hamesha right-align karo, taaki units, tens, hundreds ek line me aayein aur compare karna aasaan ho.",
+ CEN(`<div class="w-24 bg-white border rounded p-1 text-[9px] font-mono"><div class="text-red-600 text-[8px]">❌ left</div><div>1,250</div><div>45</div><div>12,300</div></div><div class="w-24 bg-white border rounded p-1 text-[9px] font-mono text-right"><div class="text-green-600 text-[8px]">✅ right</div><div>1,250</div><div>45</div><div>12,300</div></div>`)],
+// 58 Baseline alignment
+["Label ka text aur input ka text ek hi neeche wali line (baseline) pe baithe, upar-neeche na lage.",
+ COL(`<div class="flex items-baseline gap-2 relative"><span class="text-[10px] w-14">Vendor</span><div class="flex-1 border rounded px-2 py-1 text-[10px] bg-white">Nahar Spinning</div><div class="absolute left-0 right-0 bottom-[7px] border-t border-dashed border-pink-500"></div></div><div class="flex items-baseline gap-2"><span class="text-[10px] w-14">Qty</span><div class="flex-1 border rounded px-2 py-1 text-[10px] bg-white">500</div></div>`)],
+// 59 Visual hierarchy
+["Aankh sabse pehle kya dekhe: bada, bold, rangeen = sabse important (jaise Grand Total).",
+ COL(C(`<div class="flex justify-between text-[9px] text-slate-500"><span>Subtotal</span><span>₹1,05,510</span></div><div class="flex justify-between text-[9px] text-slate-500"><span>GST 18%</span><span>₹18,990</span></div><div class="flex justify-between items-baseline border-t mt-1 pt-1 ${HL} rounded px-1"><b class="text-[10px]">Grand Total</b><b class="text-lg text-blue-700">₹1,24,500</b></div>`))],
+// 60 Type scale
+["Text ke sirf 3 fixed size: Title, Body, Caption. Har jagah wahi, random size nahi.",
+ COL(`<div class="text-lg font-bold">Title 20px</div><div class="text-[12px]">Body text 14px</div><div class="text-[9px] text-slate-500">Caption 12px</div>`)],
+// 61 Font weight
+["Akshar ki motai. Headings semibold, normal text regular.",
+ COL(`<div class="text-[12px] font-normal">Regular 400 — body</div><div class="text-[12px] font-semibold">Semibold 600 — heading</div><div class="text-[12px] font-bold">Bold 700 — total</div>`)],
+// 62 Line height
+["Do lines ke beech ki uchaai. Paragraph me thoda zyada rakho to aaram se padha jata hai.",
+ CEN(`<div class="w-28 text-[8px] leading-[1] bg-white border rounded p-1"><b class="text-red-600">tight</b><br>Yarn lot received late due to transport delay at Panipat.</div><div class="w-28 text-[8px] leading-[1.7] bg-white border rounded p-1"><b class="text-green-600">relaxed</b><br>Yarn lot received late due to transport delay at Panipat.</div>`)],
+// 63 Ellipsis
+["Lamba text '…' se kaat do; hover karne pe poora dikhao.",
+ COL(`<div class="w-36 bg-white border rounded px-2 py-1 text-[10px] truncate ${HL}">Vardhman Textiles Limited Spinning Division Ludhiana</div><span class="bg-slate-800 text-white text-[8px] rounded px-1.5 py-0.5 w-fit">Vardhman Textiles Limited Spinning Division Ludhiana</span>`)],
+// 64 Line clamp
+["Lamba description sirf 2 lines tak dikhao, baaki '…'.",
+ COL(C(`<b class="text-[10px]">Mink Blanket Double Ply</b><p class="text-[9px] text-slate-600 line-clamp-2 ${HL}">Super soft 2-ply mink blanket, 450 GSM, digital printed floral design, packed in PVC bag with zip and cardboard insert for retail display.</p>`))],
+// 65 Border radius
+["Kono ki golai. 0 = nukeela, 12px = soft card look.",
+ CEN(`${[['0','rounded-none'],['6px','rounded-md'],['12px','rounded-xl'],['full','rounded-full']].map(([t,c])=>`<div class="w-12 h-12 bg-white border-2 border-blue-700 ${c} flex items-center justify-center text-[8px]">${t}</div>`).join('')}`)],
+// 66 Elevation
+["Shadow ki gehrai = element kitna upar utha hua lagta hai. Card halka, modal zyada.",
+ CEN(`${[['none',''],['card','shadow'],['dropdown','shadow-lg'],['modal','shadow-2xl']].map(([t,c])=>`<div class="w-12 h-12 bg-white rounded-lg ${c} flex items-center justify-center text-[8px]">${t}</div>`).join('')}`)],
+// 67 Border
+["Shadow ki jagah 1px halki line se box ka kinara dikhana — clean, flat look.",
+ CEN(`<div class="w-20 h-14 bg-white rounded-lg shadow-lg flex items-center justify-center text-[8px]">shadow</div><div class="w-20 h-14 bg-white rounded-lg border border-slate-300 flex items-center justify-center text-[8px] ${HL}">1px border</div>`)],
+// 68 Palette
+["App ke fixed rang: Blue primary, gray neutral, green/amber/red status ke liye.",
+ CEN(`${[['bg-blue-700','Primary'],['bg-slate-500','Neutral'],['bg-green-600','Success'],['bg-amber-500','Warn'],['bg-red-600','Danger']].map(([c,t])=>`<div class="flex flex-col items-center gap-0.5"><div class="w-8 h-8 rounded ${c}"></div><span class="text-[7px]">${t}</span></div>`).join('')}`)],
+// 69 Primary colour
+["Brand ka main rang sirf sabse important button pe. Har jagah blue lagaoge to kuch bhi important nahi lagega.",
+ CEN(`${B('Cancel','s')}${B('Save Draft','s')}${B('Approve','p',HL)}`)],
+// 70 Semantic colours
+["Rang ka matlab fix: Hara = success, Peela = warning, Laal = error, Neela = info.",
+ COL(`${[['green','✅ Saved successfully'],['amber','⚠ Stock below reorder level'],['red','❌ Save failed'],['blue','ℹ New version available']].map(([c,t])=>`<div class="text-[9px] px-2 py-0.5 rounded ${PC[c]}">${t}</div>`).join('')}`)],
+// 71 Gradient
+["Ek rang se doosre rang me dheere-dheere badalna. KPI tiles pe subtle gradient sundar lagta hai.",
+ CEN(`<div class="w-32">${KPI('Production','2,450 kg')}</div><div class="w-32">${KPI('Efficiency','86%','+2%','from-emerald-600 to-teal-500')}</div>`)],
+// 72 Dark mode
+["Kaala background, safed text. Toggle se light/dark badlo aur app yaad rakhe.",
+ `<div class="flex w-full h-full"><div class="w-1/2 bg-white p-2 flex flex-col gap-1"><span class="text-[9px]">☀ Light</span>${C(LINES(3))}</div><div class="w-1/2 bg-slate-900 p-2 flex flex-col gap-1"><span class="text-[9px] text-slate-200">🌙 Dark</span><div class="bg-slate-800 border border-slate-700 rounded-lg p-2 flex flex-col gap-1">${LINES(3).replaceAll('bg-slate-300','bg-slate-600')}</div></div></div>`],
+// 73 Design tokens
+["Rang aur spacing ke naam ek jagah define karo (--primary, --space-4) aur har jagah wahi use karo. Badalna ho to ek jagah badlo.",
+ COL(`<div class="bg-slate-900 text-green-300 font-mono text-[8px] rounded p-2 leading-relaxed">--primary: <span class="text-blue-300">#1d4ed8</span> <span class="inline-block w-2 h-2 bg-blue-700"></span><br>--danger: #dc2626 <span class="inline-block w-2 h-2 bg-red-600"></span><br>--space-4: 16px<br>--radius-card: 12px</div>`)],
+// 74 Contrast
+["Text aur background ka farq. Halka gray text safed pe padhna mushkil hai; WCAG AA = kam se kam 4.5:1.",
+ CEN(`<div class="w-28 bg-white border rounded p-2 text-[10px] text-slate-300">Qty: 120 kg<br><span class="text-red-600 text-[8px]">❌ 1.6:1</span></div><div class="w-28 bg-white border rounded p-2 text-[10px] text-slate-700">Qty: 120 kg<br><span class="text-green-600 text-[8px]">✅ 9:1</span></div>`)],
+// 75 Icon set
+["Ek hi family ke icons, same size (20px), same line motai. Mix karne se app sasta lagta hai.",
+ CEN(`<svg viewBox="0 0 120 24" class="w-40 h-8 stroke-slate-700" fill="none" stroke-width="2"><rect x="2" y="3" width="18" height="18" rx="3"/><circle cx="35" cy="12" r="9"/><path d="M50 20 L60 4 L70 20 Z"/><path d="M80 12h18M89 3v18"/><path d="M106 6h12M106 12h12M106 18h12"/></svg>`)+ANN('same size + stroke','left-1/2 bottom-6 -translate-x-1/2')],
+// 76 Icon + label
+["Sirf icon se confusion hota hai. Har icon button ke saath text ya tooltip do.",
+ CEN(`<div class="flex flex-col items-center gap-1"><div class="flex gap-1">${B('⬇','s')}${B('⟳','s')}${B('⎙','s')}</div><span class="text-[8px] text-red-600">❌ sirf icon</span></div><div class="flex flex-col items-center gap-1"><div class="flex gap-1">${B('⬇ Export','s')}${B('⎙ Print','s')}</div><span class="text-[8px] text-green-600">✅ icon + label</span></div>`)],
+// 77 Logo placement
+["Logo sidebar ke sabse upar; click karne pe dashboard khule.",
+ `<div class="flex h-full w-full"><div class="w-20 bg-blue-700 p-1.5 flex flex-col gap-1"><div class="bg-white rounded px-1 py-1 text-[9px] font-bold text-blue-700 ${HL}">◆ SARV</div>${G('w-full','h-2.5','bg-white/15')}${G('w-full','h-2.5','bg-white/15')}</div><div class="flex-1 p-2 flex flex-col gap-1">${LINES(6)}</div></div>`+ANN('click → Dashboard','left-[86px] top-3')],
+// 78 Favicon and title
+["Browser tab me chhota icon (favicon) aur har page ka alag title, taaki 10 tabs me bhi pehchaan sako.",
+ COL(`<div class="flex gap-0.5"><div class="bg-white rounded-t-md px-2 py-1 text-[9px] flex items-center gap-1 ${HL}"><span class="w-3 h-3 bg-blue-700 rounded-sm text-white text-[6px] flex items-center justify-center">S</span>PO-0012 · Sarv ERP ×</div><div class="bg-slate-300 rounded-t-md px-2 py-1 text-[9px]">🌐 Gmail</div></div><div class="bg-white h-14 rounded-b border"></div>`)],
+// 79 Placeholder block
+["Jahan baad me cheez aayegi (chart) wahan dashed box with label chhod do, layout abhi se fix ho jaye.",
+ SHELL(`<div class="grid grid-cols-2 gap-1 flex-1"><div class="border-2 border-dashed border-slate-400 rounded flex items-center justify-center text-[9px] text-slate-500 ${HL}">📊 Chart yahan aayega</div>${C(LINES(3),'flex flex-col gap-1')}</div>`)],
+// 80 Breakpoint
+["Wo screen width jahan layout badalta hai. 768px se kam = columns ek ke neeche ek.",
+ CEN(`<div class="flex flex-col items-center gap-0.5"><div class="w-32 h-16 bg-white border rounded p-1 grid grid-cols-3 gap-1">${G('h-full','h-full','bg-slate-200')}${G('h-full','h-full','bg-slate-200')}${G('h-full','h-full','bg-slate-200')}</div><span class="text-[8px]">≥ 768px</span></div><span class="text-pink-600 font-bold">→</span><div class="flex flex-col items-center gap-0.5"><div class="w-10 h-16 bg-white border rounded p-1 flex flex-col gap-1">${G('h-3','h-3','bg-slate-200')}${G('h-3','h-3','bg-slate-200')}${G('h-3','h-3','bg-slate-200')}</div><span class="text-[8px]">< 768px</span></div>`)],
+// 81 Mobile-first
+["Pehle phone ke liye design karo, phir badi screen pe phailao. Shop floor pe zyada phone use hota hai.",
+ CEN(`<div class="w-8 h-14 border-2 border-pink-500 rounded bg-white"></div><span>→</span><div class="w-14 h-16 border-2 rounded bg-white"></div><span>→</span><div class="w-24 h-16 border-2 rounded bg-white"></div>`)+ANN('1. phone pehle','left-6 bottom-6')],
+// 82 Tablet layout
+["Tablet pe: 2 columns aur sidebar collapse (icon rail).",
+ CEN(`<div class="w-44 h-28 border-4 border-slate-700 rounded-lg bg-slate-100 flex overflow-hidden"><div class="w-5 bg-blue-700"></div><div class="flex-1 p-1 grid grid-cols-2 gap-1">${Array.from({length:4},()=>'<div class="bg-white border rounded"></div>').join('')}</div></div>`)],
+// 83 Touch target
+["Mobile pe button kam se kam 44px uncha, taaki ungli se galat button na dabe.",
+ CEN(`<div class="flex flex-col items-center gap-1"><span class="px-1 text-[7px] border rounded">tiny</span><span class="text-[8px] text-red-600">❌ 20px</span></div><div class="flex flex-col items-center gap-1"><span class="h-11 px-4 bg-blue-700 text-white rounded-lg flex items-center text-[10px] relative">Save<span class="absolute -right-6 top-0 bottom-0 border-r border-pink-500 text-[7px] text-pink-600 flex items-center pl-1">44</span></span><span class="text-[8px] text-green-600">✅ 44px</span></div>`)],
+// 84 Safe area
+["Phone ka notch aur neeche ki home-bar ke neeche content mat chhupne do.",
+ PH(`<div class="h-3 flex justify-center"><div class="w-8 h-2.5 bg-slate-700 rounded-b-lg"></div></div><div class="bg-pink-100 h-2 text-[6px] text-center">safe-area-top</div><div class="flex-1 p-1 flex flex-col gap-1">${LINES(5)}</div><div class="bg-pink-100 h-2 text-[6px] text-center">safe-area-bottom</div><div class="h-2 flex justify-center items-center"><div class="w-8 h-0.5 bg-slate-700 rounded"></div></div>`)],
+// 85 Print layout
+["Print view me sidebar, buttons chhupa do; sirf document A4 portrait pe.",
+ CEN(`<div class="w-24 h-32 bg-white shadow-lg border p-2 flex flex-col gap-1 text-[7px]"><b>PURCHASE ORDER</b>${G('w-full','h-px','bg-slate-400')}${LINES(4)}<div class="mt-auto border-t pt-0.5 flex justify-between"><span>Total</span><b>₹42,500</b></div></div><span class="text-[9px] text-slate-500">A4 portrait<br>no sidebar<br>no buttons</span>`)],
+// 86 Page break
+["Print me ek table row aadhi ek page pe aur aadhi agle pe na kate.",
+ CEN(`<div class="flex flex-col gap-1"><div class="w-28 h-12 bg-white border p-1 text-[7px] flex flex-col gap-0.5">${TR(['Row 9','120'])}${TR(['Row 10','80'])}</div><div class="border-t-2 border-dashed border-pink-500 w-28 text-[7px] text-pink-600 text-center">page break</div><div class="w-28 h-10 bg-white border p-1 text-[7px]">${TR(['Row 11 (poori)','95'])}</div></div>`)],
+// 87 Letterhead
+["Print ka top: left me logo, right me company address, GST no.",
+ CEN(`<div class="w-48 h-28 bg-white shadow border p-2 text-[7px] flex flex-col gap-1"><div class="flex justify-between items-start border-b pb-1 ${HL}"><b class="text-blue-700 text-[10px]">◆ SARV INDIA</b><div class="text-right text-slate-500">Unit-2, Panipat<br>GSTIN 06ABCDE1234F1Z5</div></div>${LINES(3)}</div>`)],
+// 88 Kanban
+["Status ke columns me draggable cards. Card ko drag karke agle column me daalo = status badla.",
+ `<div class="flex gap-1 p-2 h-full w-full">${[['Draft',2,'gray'],['Approved',2,'green'],['Dispatched',1,'blue']].map(([t,n,c])=>`<div class="flex-1 bg-slate-200 rounded p-1 flex flex-col gap-1"><div class="text-[8px] font-semibold flex justify-between">${t}${PILL(n,c)}</div>${Array.from({length:n},(_,i)=>`<div class="bg-white rounded shadow-sm p-1 text-[8px] ${t==='Approved'&&i===0?'rotate-3 shadow-lg '+HL:''}">SO-${120+i} ${G('w-2/3','h-1')}</div>`).join('')}</div>`).join('')}</div>`],
+// 89 Timeline
+["Vertical line pe date-wise events. Document history (kisne kab kya kiya) ke liye.",
+ COL(`<div class="border-l-2 border-slate-300 ml-2 pl-3 flex flex-col gap-1.5 text-[8px]">${[['20 Nov 10:12','Created by Manjeet','bg-slate-400'],['20 Nov 11:30','Approved by Manager','bg-green-600'],['21 Nov 09:05','GRN received','bg-blue-700']].map(([d,t,c])=>`<div class="relative"><span class="absolute -left-[17px] top-0.5 w-2.5 h-2.5 rounded-full ${c} ring-2 ring-white"></span><b>${t}</b><div class="text-slate-500">${d}</div></div>`).join('')}</div>`)],
+// 90 Calendar view
+["Mahine ka calendar jisme har din pe events (dispatch plan) dikhte hain.",
+ COL(`<b class="text-[9px]">November 2026</b><div class="grid grid-cols-7 gap-0.5 text-[7px]">${Array.from({length:21},(_,i)=>`<div class="h-5 bg-white border rounded-sm p-0.5 relative">${i+1}${[3,9,16].includes(i)?'<div class="absolute bottom-0.5 left-0.5 right-0.5 h-1 bg-blue-600 rounded"></div>':''}${i===10?'<div class="absolute bottom-0.5 left-0.5 right-0.5 h-1 bg-green-600 rounded"></div>':''}</div>`).join('')}</div>`)],
+// 91 Gantt
+["Time axis pe bars: har machine pe kaunsa order kab se kab tak chalega.",
+ COL(`<div class="flex text-[7px] text-slate-500 pl-10">${['Mon','Tue','Wed','Thu','Fri'].map(d=>`<span class="flex-1">${d}</span>`).join('')}</div>${[['KNT-01','ml-0 w-2/5','bg-blue-600'],['KNT-02','ml-[30%] w-1/2','bg-emerald-600'],['DYE-01','ml-[15%] w-1/3','bg-amber-500']].map(([m,p,c])=>`<div class="flex items-center text-[8px]"><span class="w-10">${m}</span><div class="flex-1 bg-white border rounded h-3"><div class="h-full rounded ${c} ${p} text-white text-[6px] px-1">MO</div></div></div>`).join('')}`)],
+// 92 Tree view
+["Indented hierarchy jisme ▸ pe click karke andar khulta hai. BOM (blanket ke andar kya-kya lagta hai) ke liye.",
+ COL(`<div class="bg-white border rounded p-2 text-[9px] font-mono leading-relaxed">▾ Mink Blanket 2-ply<br>&nbsp;&nbsp;▾ Fabric<br>&nbsp;&nbsp;&nbsp;&nbsp;• Acrylic Yarn 2/30 · 1.8 kg<br>&nbsp;&nbsp;&nbsp;&nbsp;• Dye Red · 40 g<br>&nbsp;&nbsp;▸ Packing</div>`)],
+// 93 Dashboard layout
+["Dashboard ka standard dhaancha: upar KPIs, beech me charts, neeche recent activity.",
+ SHELL(`<div class="grid grid-cols-3 gap-1">${KPI('Prod','2.4t')}${KPI('Eff','86%','+2%','from-emerald-600 to-teal-500')}${KPI('Stock','12t','-1%','from-amber-500 to-orange-500')}</div><div class="grid grid-cols-2 gap-1 flex-1"><div class="bg-white border rounded flex items-end gap-0.5 p-1">${[5,8,6,9,7].map(h=>`<div class="flex-1 bg-blue-500 rounded-t" style="height:${h*3}px"></div>`).join('')}</div>${C(LINES(3),'flex flex-col gap-1')}</div>`)],
+// 94 Widget
+["Dashboard ka har block apne aap load hota hai; ek fail ho to sirf wahi Retry dikhaye, baaki chalte rahein.",
+ CEN(`<div class="w-24">${KPI('Production','2,450')}</div><div class="w-24 h-[52px] rounded-lg bg-red-50 border border-red-300 text-red-700 text-[8px] flex flex-col items-center justify-center gap-0.5 ${HL}">⚠ Load failed${B('Retry','s','h-4 text-[8px]')}</div><div class="w-24 h-[52px] rounded-lg bg-slate-200 animate-pulse"></div>`)],
+// 95 Bento grid
+["Alag-alag size ke tiles ka grid: ek bada, kuch chhote — jaise bento lunch box.",
+ `<div class="grid grid-cols-4 grid-rows-2 gap-1 p-2 h-full w-full"><div class="col-span-2 row-span-2 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-500 text-white p-2 text-[10px]">Main KPI<br><b class="text-lg">2,450 kg</b></div>${Array.from({length:4},()=>`<div class="bg-white border rounded-lg"></div>`).join('')}</div>`],
+// 96 Landing page
+["Public pehla page: hero, 3 features, login button.",
+ `<div class="w-full h-full flex flex-col bg-white"><div class="h-5 flex justify-between items-center px-2 text-[8px] border-b"><b>◆ Sarv</b>${B('Login','p','h-4 text-[8px]')}</div><div class="flex-1 bg-blue-50 flex flex-col items-center justify-center gap-0.5"><b class="text-[12px]">Smart Factory ERP</b><span class="text-[8px] text-slate-500">Production · Stock · Dispatch</span></div><div class="grid grid-cols-3 gap-1 p-1 text-[7px] text-center">${['📊 MIS','📦 Store','🚚 Dispatch'].map(t=>`<div class="border rounded p-1">${t}</div>`).join('')}</div></div>`],
+// 97 Login screen
+["Beech me ek card: logo, email, password, Sign in button.",
+ `<div class="w-full h-full bg-gradient-to-br from-blue-700 to-indigo-600 flex items-center justify-center"><div class="bg-white rounded-xl p-2.5 w-36 flex flex-col gap-1 shadow-xl"><b class="text-center text-blue-700 text-[10px]">◆ Sarv ERP</b>${F('Email','mis@sarvindia.com')}${F('Password','••••••••')}${B('Sign in','p','w-full')}</div></div>`],
+// 98 Settings page
+["Left me categories, right me us category ka form.",
+ `<div class="flex h-full w-full p-2 gap-1"><div class="w-20 bg-white border rounded text-[9px] py-1">${['Company','Users','Taxes','Print'].map((t,i)=>`<div class="px-2 py-0.5 ${i===2?'bg-blue-50 text-blue-700 font-semibold':''}">${t}</div>`).join('')}</div><div class="flex-1 bg-white border rounded p-2 flex flex-col gap-1">${F('Default GST %','18')}<div class="flex items-center justify-between text-[9px]">Round off ${SW(1)}</div><div class="flex justify-end">${B('Save')}</div></div></div>`],
+// 99 404 page
+["Galat link pe friendly 'page nahi mila' screen, ek button se dashboard wapas.",
+ CEN(`<div class="flex flex-col items-center gap-1"><b class="text-3xl text-slate-300">404</b><span class="text-[10px]">Ye page nahi mila 🙁</span>${B('← Back to dashboard')}</div>`)],
+// 100 Wireframe
+["Sirf boxes ka rough sketch (rang, data kuch nahi). Coding se pehle layout fix karne ke liye.",
+ `<div class="w-full h-full p-2 flex flex-col gap-1 font-mono text-[8px] text-slate-500"><div class="border-2 border-slate-400 h-5 flex items-center px-1">[logo] ...... [search] [👤]</div><div class="flex gap-1 flex-1"><div class="border-2 border-slate-400 w-12 flex items-center justify-center">menu</div><div class="flex-1 flex flex-col gap-1"><div class="grid grid-cols-3 gap-1">${'<div class="border-2 border-slate-400 h-6 flex items-center justify-center">KPI</div>'.repeat(3)}</div><div class="border-2 border-slate-400 flex-1 relative overflow-hidden"><svg class="absolute inset-0 w-full h-full" preserveAspectRatio="none"><line x1="0" y1="0" x2="100%" y2="100%" stroke="#94a3b8"/><line x1="100%" y1="0" x2="0" y2="100%" stroke="#94a3b8"/></svg></div></div></div></div>`],
+];
+
+const S2 = [
+// Primary button
+["Solid rang wala, sabse dikhne wala button — screen ka main kaam. Ek screen pe sirf ek.",
+ CEN(`${B('Cancel','s')}${B('Save PO','p','h-8 px-4 text-[11px] '+HL)}`)],
+// Secondary button
+["Outline wala button, kam important kaam ke liye (Cancel, Back).",
+ CEN(`${B('Cancel','s','h-8 px-4 '+HL)}${B('Save','p','h-8 px-4')}`)],
+// Ghost button
+["Sirf text, koi border/background nahi. Bahut kam priority kaam (Clear, Skip).",
+ CEN(`${B('Clear filters','g','h-8 underline '+HL)}${B('Apply','p','h-8')}`)],
+// Destructive button
+["Laal button = khatarnak kaam (Delete). Hamesha confirm poochho.",
+ CEN(`${B('🗑 Delete','d','h-8 px-4 '+HL)}<span class="text-[9px] text-slate-500">→ "Are you sure?"</span>`)],
+// Icon button
+["Sirf icon wala chhota button, table row me edit/delete ke liye.",
+ COL(TBL(['Item','Qty',''],[['Yarn 2/30','120','✏️ 🗑'],['Dye Red','40','✏️ 🗑']]))+ANN('icon buttons','right-3 top-6')],
+// Button group
+["Jude hue buttons jinme ek chunna hai: Day | Week | Month.",
+ CEN(`<div class="inline-flex rounded-md border border-slate-300 overflow-hidden text-[10px] ${HL}"><span class="px-3 py-1 bg-white">Day</span><span class="px-3 py-1 bg-blue-700 text-white border-x">Week</span><span class="px-3 py-1 bg-white">Month</span></div>`)],
+// Split button
+["Button + bagal me arrow. Main click = Save; arrow = aur options (Save & New, Save & Close).",
+ `<div class="w-full h-full p-3 relative"><div class="inline-flex rounded-md overflow-hidden ${HL}"><span class="bg-blue-700 text-white px-3 py-1 text-[10px]">Save</span><span class="bg-blue-800 text-white px-1.5 py-1 text-[10px] border-l border-blue-500">▾</span></div>${MENU(['Save & New','Save & Close','Save as Draft'],'absolute left-3 top-11')}</div>`],
+// Toggle switch
+["On/Off slider. Active / Inactive jaisi do-halat wali setting ke liye.",
+ COL(`<div class="flex items-center justify-between bg-white border rounded px-2 py-1 text-[10px]">Active ${SW(1)}</div><div class="flex items-center justify-between bg-white border rounded px-2 py-1 text-[10px]">Allow back-date ${SW(0)}</div>`)],
+// Checkbox
+["Chaukor tick box. Kai options ek saath chun sakte ho.",
+ COL(`<b class="text-[9px]">Stages applicable</b>${CHK(1,'Knitting')}${CHK(1,'Dyeing')}${CHK(0,'Printing')}${CHK(1,'Packing')}`)],
+// Radio group
+["Gol buttons ka group — sirf EK chun sakte ho (Shift A / B / C).",
+ COL(`<b class="text-[9px]">Shift</b><div class="flex gap-3">${RAD(0,'A')}${RAD(1,'B')}${RAD(0,'C')}</div>`)],
+// Segmented control
+["Pill ke andar 2–4 options, ek active. View badalne ke liye (List / Board).",
+ CEN(`<div class="inline-flex bg-slate-200 rounded-full p-0.5 text-[10px] ${HL}"><span class="px-3 py-0.5 rounded-full bg-white shadow">☰ List</span><span class="px-3 py-0.5">▦ Board</span></div>`)],
+// Dropdown
+["Click pe options ki list khulti hai, ek chuno. Chhoti fixed list ke liye (Unit: kg, pcs).",
+ `<div class="w-full h-full p-3 relative">${F('Unit','kg ▾')}${MENU(['*kg','pcs','mtr','roll'],'absolute left-3 top-12 w-32')}</div>`],
+// Combobox
+["Dropdown jisme type karke search kar sakte ho. Lambi list (vendors) ke liye.",
+ `<div class="w-full h-full p-3 relative">${F('Vendor','<span>nah</span><span class="w-px h-3 bg-slate-700 animate-pulse"></span>',true,HL)}${MENU(['*<b>Nah</b>ar Spinning','<b>Nah</b>ar Industrial'],'absolute left-3 top-12 w-40')}</div>`],
+// Multi-select
+["Kai options chuno, chuni hui cheezein box ke andar chips ban jaati hain.",
+ COL(`${L('Machines')}<div class="min-h-6 rounded-md border border-slate-300 bg-white p-1 flex flex-wrap gap-1 ${HL}">${['KNT-01','KNT-03','DYE-02'].map(t=>PILL(t+' ×','blue')).join('')}</div>`)],
+// Chip / tag
+["Chhota gol label, aksar × ke saath hata sakte ho. Filters dikhane ke liye.",
+ COL(`<div class="flex flex-wrap gap-1">${PILL('Status: Draft ×','blue')}${PILL('Vendor: Nahar ×','blue')}${PILL('This Week ×','blue')}</div><span class="text-[8px] text-blue-700">Clear all</span>`)],
+// Badge
+["Kisi cheez pe chipka chhota label: 'New', 'Beta'.",
+ COL(`<div class="bg-white border rounded px-2 py-1 text-[10px] flex items-center gap-1">Stock Ageing Report <span class="bg-pink-500 text-white text-[7px] px-1 rounded">NEW</span></div><div class="bg-white border rounded px-2 py-1 text-[10px]">Daily MIS</div>`)],
+// Status pill
+["Rangeen gol status label. Draft = gray, Approved = green, Rejected = red.",
+ COL(TBL(['Doc','Status'],[['PO-12',PILL('Draft','gray')],['PO-13',PILL('Approved','green')],['PO-14',PILL('Rejected','red')],['PO-15',PILL('Pending','amber')]]))],
+// Count badge
+["Menu ke saath number = kitne pending kaam.",
+ SHELL(C(LINES(4),'flex-1 flex flex-col gap-1'),`<div class="w-24 bg-blue-700 p-1.5 flex flex-col gap-1 text-[8px] text-blue-100"><b class="text-white">◆ Sarv</b><span>Dashboard</span><span class="flex justify-between bg-white/20 rounded px-1 text-white">Approvals <span class="bg-red-500 rounded-full px-1 ${HL}">7</span></span><span class="flex justify-between">GRN <span class="bg-white/30 rounded-full px-1">2</span></span></div>`)],
+// Avatar
+["User ki gol photo ya initials rangeen circle me.",
+ CEN(`${AV('MK','bg-blue-600','w-10 h-10 text-[12px]')}${AV('RS','bg-emerald-600','w-10 h-10 text-[12px]')}${AV('UB','bg-amber-500','w-10 h-10 text-[12px]')}`)],
+// Avatar group
+["Overlapping circles = kai log assigned. Zyada ho to '+3'.",
+ CEN(`<div class="flex -space-x-2 ${HL} rounded-full">${AV('MK','bg-blue-600','w-7 h-7')}${AV('RS','bg-emerald-600','w-7 h-7')}${AV('UB','bg-amber-500','w-7 h-7')}${AV('+3','bg-slate-500','w-7 h-7')}</div>`)],
+// Tooltip
+["Hover karne par chhota kaala hint box jo batata hai button kya karta hai.",
+ CEN(`<div class="relative">${B('⟳','s','h-8 w-8')}<span class="absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[8px] px-1.5 py-0.5 rounded whitespace-nowrap ${HL}">Refresh data</span></div>`)],
+// Popover
+["Click pe button ke paas chhota floating box (form/filters ke saath). Bahar click = band.",
+ `<div class="w-full h-full p-3 relative">${B('⚲ Filters','s')}<div class="absolute left-3 top-11 bg-white rounded-lg shadow-xl border p-2 w-36 flex flex-col gap-1 text-[9px] ${HL}"><div class="absolute -top-1 left-4 w-2 h-2 bg-white border-l border-t rotate-45"></div>${CHK(1,'Pending only')}${CHK(0,'My records')}${B('Apply','p','h-5')}</div></div>`],
+// Modal
+["Beech me popup jo peeche ke page ko block kar deta hai. Create form ke liye.",
+ `${LISTPAGE()}${DIM}<div class="absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-40 bg-white rounded-xl p-2 shadow-2xl flex flex-col gap-1"><div class="flex justify-between text-[10px]"><b>New Vendor</b><span>×</span></div>${F('Name','',true)}<div class="flex justify-end gap-1">${B('Cancel','s','h-5')}${B('Save','p','h-5')}</div></div>`],
+// Confirm dialog
+["Chhota popup 'Pakka delete karna hai?' — Cancel / Delete.",
+ `${LISTPAGE()}${DIM}<div class="absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-40 bg-white rounded-xl p-2 shadow-2xl flex flex-col gap-1 text-[9px]"><b class="text-[10px]">⚠ Delete PO-0013?</b><span class="text-slate-500">Ye wapas nahi aayega.</span><div class="flex justify-end gap-1">${B('Cancel','s','h-5')}${B('Delete','d','h-5')}</div></div>`],
+// Full-screen modal
+["Mobile pe form poori screen me khulta hai, upar × aur Save.",
+ PH(`<div class="h-5 border-b flex items-center justify-between px-1.5 text-[8px]"><span>×</span><b>New GRN</b><span class="text-blue-700 font-bold">Save</span></div><div class="p-1.5 flex flex-col gap-1">${F('Vendor','Nahar')}${F('Qty','500')}${F('Lot','L-22')}</div>`)],
+// Side sheet
+["Right side se slide hone wala lamba panel. Record details ke liye; list peeche dikhti rehti hai.",
+ `${LISTPAGE()}<div class="absolute inset-0 bg-slate-900/30 z-10"></div><div class="absolute z-20 right-0 top-0 bottom-0 w-28 bg-white shadow-2xl p-2 flex flex-col gap-1 ${HL}"><div class="flex justify-between text-[10px]"><b>PO-0013</b><span>×</span></div>${PILL('Approved','green','w-fit')}${LINES(4)}</div>`],
+// Bottom sheet
+["Phone me neeche se upar aane wala panel, actions ke liye.",
+ PH(`${PHONEBAR}<div class="p-1.5 flex flex-col gap-1">${LINES(6)}</div>${DIM}<div class="absolute z-20 left-0 right-0 bottom-0 bg-white rounded-t-xl p-1.5 flex flex-col gap-0.5 text-[8px]"><div class="w-6 h-0.5 bg-slate-300 mx-auto rounded mb-0.5"></div><span>✏️ Edit</span><span>📄 Clone</span><span>⎙ Print</span><span class="text-red-600">🗑 Delete</span></div>`)],
+// Toast
+["Kone me chhota message jo 3–4 second me khud gayab ho jata hai ('Saved').",
+ `${LISTPAGE()}<div class="absolute z-20 right-2 bottom-2 bg-green-600 text-white text-[9px] px-2 py-1.5 rounded-lg shadow-lg flex items-center gap-1 ${HL}">✓ PO-0015 saved <span class="opacity-70">×</span></div>`],
+// Banner
+["Poori chaudai ki patti page ke upar; zaroori halat batati hai (jaise Offline).",
+ `<div class="w-full h-full flex flex-col"><div class="bg-amber-400 text-amber-950 text-[9px] px-2 py-1 font-medium ${HL}">⚠ Aap offline ho — data draft me save ho raha hai</div>${TB()}${BODY(C(LINES(4),'flex-1 flex flex-col gap-1'))}</div>`],
+// Inline alert
+["Page ke andar, form ke upar message box (jaise save fail hone pe laal).",
+ COL(`<div class="bg-red-50 border border-red-300 text-red-700 text-[9px] rounded px-2 py-1 ${HL}">❌ Save failed: network error. <u>Retry</u></div>${F('Vendor','Nahar')}${F('Qty','500')}`)],
+// Kebab menu
+["Teen khade dots (⋮). Row ke kam use hone wale actions isme chhupao.",
+ `<div class="w-full h-full p-2 relative">${TBL(['PO','Amount',''],[['PO-12','₹42,500','⋮'],['PO-13','₹18,200','⋮']])}${MENU(['Edit','Clone','Print','-','Delete'],'absolute right-4 top-12 z-20 '+HL)}</div>`],
+// Meatball menu
+["Teen lete hue dots (⋯), aksar card ke corner me.",
+ CEN(`<div class="w-40 bg-white border rounded-lg p-2 relative flex flex-col gap-1"><div class="flex justify-between"><b class="text-[10px]">KNT-01</b><span class="text-[12px] leading-none rounded ${HL}">⋯</span></div>${LINES(2)}</div>`)],
+// Context menu
+["Right-click karne pe khulne wala menu, cursor ke paas.",
+ `<div class="w-full h-full p-2 relative">${TBL(['Item','Qty'],[['Yarn 2/30','120'],['Dye Red','40'],['Poly Bag','800']])}<span class="absolute left-20 top-[52px] text-[12px] z-30">↖</span>${MENU(['Open','Open in new tab','Copy code','-','Delete'],'absolute left-24 top-14 z-20 '+HL)}</div>`],
+// Dropdown menu
+["'Actions ▾' button pe click = bulk actions ki list.",
+ `<div class="w-full h-full p-3 relative">${B('Actions ▾','s')}${MENU(['Approve selected','Export selected','Print labels','-','Delete selected'],'absolute left-3 top-11 w-32 '+HL)}</div>`],
+// Command palette
+["Ctrl+K dabao, beech me search box khulta hai — kisi bhi screen pe turant jao.",
+ `${LISTPAGE()}${DIM}<div class="absolute z-20 left-1/2 top-4 -translate-x-1/2 w-44 bg-white rounded-xl shadow-2xl overflow-hidden text-[9px]"><div class="px-2 py-1.5 border-b flex justify-between">🔍 grn<span class="text-slate-400 text-[8px] border rounded px-0.5">Ctrl K</span></div><div class="px-2 py-1 bg-blue-50 text-blue-700">↵ New GRN</div><div class="px-2 py-1">GRN Report</div><div class="px-2 py-1">GRN-0045</div></div>`],
+// Search bar
+["Search box jisme 🔍 icon aur text clear karne ka × hota hai.",
+ COL(`<div class="h-7 rounded-full border border-slate-300 bg-white px-3 flex items-center gap-1 text-[10px] ${HL}">🔍 <span class="flex-1">yarn 2/30</span><span class="text-slate-400">×</span></div>`)],
+// Global search
+["Ek hi search jo orders, items, partners sab me dhoondhe, group karke dikhaye.",
+ `<div class="w-full h-full p-2 relative">${TB('',`<div class="ml-1 flex-1 max-w-[120px] h-4 rounded bg-slate-100 text-[8px] px-1 ${HL}">🔍 nahar</div>`)}<div class="absolute left-14 top-8 w-44 bg-white shadow-xl border rounded-lg text-[8px] p-1"><b class="text-slate-400">PARTNERS</b><div>Nahar Spinning</div><b class="text-slate-400">ORDERS</b><div>PO-0013 · Nahar</div><b class="text-slate-400">ITEMS</b><div>Nahar Yarn 2/30</div></div></div>`],
+// Filter chips
+["Table ke upar ek-click quick filters: Today, This Week, Pending.",
+ COL(`<div class="flex gap-1">${['Today','This Week','Pending','Mine'].map((t,i)=>`<span class="px-2 py-0.5 rounded-full text-[9px] border ${i===2?'bg-blue-700 text-white border-blue-700':'bg-white'}">${t}</span>`).join('')}</div>${TBL(['PO','Status'],[['PO-12',PILL('Pending','amber')],['PO-14',PILL('Pending','amber')]])}`)],
+// Date picker
+["Date field pe click = calendar popup, default aaj ki date.",
+ `<div class="w-full h-full p-2 relative">${F('PO Date','📅 20-11-2026')}<div class="absolute left-2 top-11 bg-white shadow-xl border rounded-lg p-1.5 w-36 ${HL}"><div class="flex justify-between text-[8px] font-semibold mb-0.5"><span>‹</span>Nov 2026<span>›</span></div><div class="grid grid-cols-7 gap-0.5 text-[7px] text-center">${Array.from({length:21},(_,i)=>`<span class="${i+1===20?'bg-blue-700 text-white rounded-full':''}">${i+1}</span>`).join('')}</div></div></div>`],
+// Date range picker
+["From–To dates ek saath, presets ke saath (Last 7 days, This month).",
+ `<div class="w-full h-full p-2 relative">${I('📅 14-11-2026 → 20-11-2026')}<div class="absolute left-2 top-9 bg-white shadow-xl border rounded-lg p-1 flex gap-1 ${HL}"><div class="text-[8px] flex flex-col gap-0.5 border-r pr-1"><span>Today</span><span class="text-blue-700 font-semibold">Last 7 days</span><span>This month</span></div><div class="grid grid-cols-7 gap-0.5 text-[7px] text-center w-24">${Array.from({length:21},(_,i)=>`<span class="${i>=13&&i<=19?'bg-blue-100':''} ${i===13||i===19?'!bg-blue-700 text-white rounded':''}">${i+1}</span>`).join('')}</div></div></div>`],
+// Time picker
+["Time chunne ka box, 24-hour, 5 minute ke steps me.",
+ `<div class="w-full h-full p-3 relative">${F('Start time','🕘 09:35')}<div class="absolute left-3 top-12 bg-white shadow-xl border rounded-lg flex text-[9px] ${HL}"><div class="flex flex-col px-2 py-1 border-r"><span>08</span><b class="text-blue-700">09</b><span>10</span></div><div class="flex flex-col px-2 py-1"><span>30</span><b class="text-blue-700">35</b><span>40</span></div></div></div>`],
+// Slider
+["Line pe handle khiskao value chunne ke liye (0–100%).",
+ COL(`${L('Efficiency target: 85%')}<div class="relative h-4 flex items-center ${HL} rounded"><div class="w-full h-1.5 bg-slate-200 rounded"></div><div class="absolute left-0 h-1.5 w-[85%] bg-blue-700 rounded"></div><span class="absolute left-[85%] -translate-x-1/2 w-3.5 h-3.5 bg-white border-2 border-blue-700 rounded-full"></span></div><div class="flex justify-between text-[8px] text-slate-500"><span>0</span><span>100</span></div>`)],
+// Range slider
+["Do handles wala slider: min aur max range (GSM 350–500).",
+ COL(`${L('GSM: 350 – 500')}<div class="relative h-4 flex items-center ${HL} rounded"><div class="w-full h-1.5 bg-slate-200 rounded"></div><div class="absolute left-[30%] right-[20%] h-1.5 bg-blue-700"></div><span class="absolute left-[30%] -translate-x-1/2 w-3.5 h-3.5 bg-white border-2 border-blue-700 rounded-full"></span><span class="absolute left-[80%] -translate-x-1/2 w-3.5 h-3.5 bg-white border-2 border-blue-700 rounded-full"></span></div>`)],
+// Number stepper
+["− value + : chhoti quantity jaldi badhane/ghatane ke liye.",
+ CEN(`<div class="inline-flex items-center border rounded-lg overflow-hidden bg-white text-[12px] ${HL}"><span class="px-3 py-1 bg-slate-100">−</span><span class="px-4 py-1 font-semibold tabular-nums">12</span><span class="px-3 py-1 bg-slate-100">+</span></div>`)],
+// Progress bar
+["Patti jo bharti jaati hai: kaam kitna % pura hua.",
+ COL(`<div class="flex justify-between text-[9px]"><span>SO-102 completion</span><b>65%</b></div><div class="h-2.5 bg-slate-200 rounded-full overflow-hidden ${HL}"><div class="h-full w-[65%] bg-green-600 rounded-full"></div></div><span class="text-[8px] text-slate-500">780 / 1200 pcs packed</span>`)],
+// Progress ring
+["Gol (donut) progress, beech me %. KPI tiles me achha lagta hai.",
+ CEN(`<svg viewBox="0 0 36 36" class="w-20 h-20 ${''}"><circle cx="18" cy="18" r="15" fill="none" stroke="#e2e8f0" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-dasharray="69 94" stroke-linecap="round" transform="rotate(-90 18 18)"/><text x="18" y="21" text-anchor="middle" font-size="8" font-weight="700" fill="#0f172a">73%</text></svg>`)],
+// Spinner
+["Ghoomta gol icon = 'ruko, load ho raha hai'. Chhote kaam ke liye.",
+ CEN(`<span class="w-8 h-8 border-4 border-slate-200 border-t-blue-700 rounded-full animate-spin"></span><span class="text-[10px] text-slate-500">Loading…</span>`)],
+// Skeleton
+["Gray pulse karte boxes jo asli content ki shape dikhate hain jab tak data aa raha hai. Spinner se better feel.",
+ COL(`<div class="animate-pulse flex flex-col gap-1.5">${Array.from({length:4},()=>`<div class="flex gap-1"><div class="h-3 w-1/4 bg-slate-300 rounded"></div><div class="h-3 flex-1 bg-slate-300 rounded"></div><div class="h-3 w-1/6 bg-slate-300 rounded"></div></div>`).join('')}</div>`)],
+// Pagination
+["Page numbers aur Prev/Next: badi list ko pages me todna (server se 25-25 rows).",
+ COL(`${TBL(['Item','Qty'],[['Yarn','120'],['Dye','40']])}<div class="flex justify-between items-center text-[9px]"><span class="text-slate-500">26–50 of 1,240</span><div class="flex gap-0.5 ${HL} rounded">${['‹','1','2','3','…','50','›'].map(t=>`<span class="px-1.5 py-0.5 rounded border ${t==='2'?'bg-blue-700 text-white border-blue-700':'bg-white'}">${t}</span>`).join('')}</div></div>`)],
+// Load more
+["List ke end pe button: 'Load more' dabao to agli rows judti hain.",
+ COL(`${TBL(['GRN','Qty'],[['GRN-41','500'],['GRN-42','220'],['GRN-43','90']])}<div class="flex justify-center">${B('Load 25 more','s',HL)}</div>`)],
+// Infinite scroll
+["Neeche tak scroll karo, agla data apne aap load ho jata hai. Feed ke liye; reports ke liye nahi.",
+ COL(`${TBL(['Activity'],[['KNT-01 started'],['GRN-42 saved'],['PO-13 approved']])}<div class="flex justify-center items-center gap-1 text-[9px] text-slate-500"><span class="w-3 h-3 border-2 border-slate-300 border-t-blue-700 rounded-full animate-spin"></span>loading more…</div>`)],
+// Carousel
+["Slides jo left-right khiskaate ho, neeche dots.",
+ CEN(`<span class="text-lg text-slate-400">‹</span><div class="flex flex-col items-center gap-1"><div class="w-40 h-20 rounded-lg bg-gradient-to-br from-rose-400 to-orange-300 flex items-center justify-center text-white text-[10px]">Design D-104</div><div class="flex gap-1">${'<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>'.repeat(1)}<span class="w-3 h-1.5 rounded-full bg-blue-700"></span>${'<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>'.repeat(2)}</div></div><span class="text-lg text-slate-400">›</span>`)],
+// Gallery
+["Photos ka grid (thumbnails). Lot photos ke liye.",
+ `<div class="grid grid-cols-4 gap-1 p-2 h-full w-full">${['from-rose-400 to-red-300','from-sky-400 to-blue-300','from-emerald-400 to-green-300','from-amber-400 to-yellow-300','from-violet-400 to-purple-300','from-pink-400 to-rose-300','from-teal-400 to-cyan-300','from-orange-400 to-amber-300'].map(c=>`<div class="rounded bg-gradient-to-br ${c}"></div>`).join('')}</div>`],
+// Lightbox
+["Photo pe click = kaale background pe badi photo, × aur ‹ › ke saath.",
+ `<div class="absolute inset-0 bg-slate-950/90 flex items-center justify-center gap-2"><span class="text-white text-lg">‹</span><div class="w-36 h-24 rounded bg-gradient-to-br from-sky-400 to-blue-300 flex items-end p-1 text-white text-[8px]">Lot L-22 · front</div><span class="text-white text-lg">›</span><span class="absolute top-1 right-2 text-white">×</span></div>`],
+// File uploader
+["Button jisse computer/phone se file chun ke upload karo, progress ke saath.",
+ COL(`${B('📎 Choose file','s','w-fit')}<div class="bg-white border rounded px-2 py-1 text-[9px] flex flex-col gap-0.5"><div class="flex justify-between"><span>invoice_nahar.pdf</span><span>1.2 MB</span></div><div class="h-1 bg-slate-200 rounded"><div class="h-1 w-2/3 bg-blue-700 rounded"></div></div></div>`)],
+// Drop zone
+["Dashed box jisme files drag karke chhod do.",
+ CEN(`<div class="w-48 h-24 border-2 border-dashed border-blue-400 bg-blue-50 rounded-lg flex flex-col items-center justify-center text-[9px] text-blue-700 gap-0.5">⬆<b>Files yahan drop karo</b><span class="text-slate-500">ya click karke chuno · PDF/JPG ≤ 5MB</span></div>`)],
+// Thumbnail
+["Badi image/file ka chhota preview.",
+ COL(`<div class="flex gap-1.5">${['from-rose-400 to-red-300','from-sky-400 to-blue-300'].map(c=>`<div class="w-12 h-12 rounded bg-gradient-to-br ${c} ${HL}"></div>`).join('')}<div class="w-12 h-12 rounded bg-red-100 text-red-700 text-[8px] flex items-center justify-center">PDF</div></div>`)],
+// Action card
+["Card jo khud ek kaam karwata hai: icon + title + button (Quick actions).",
+ CEN(`${['📦 New GRN','🏭 Start Shift','🚚 Dispatch'].map(t=>`<div class="w-20 bg-white border rounded-lg p-1.5 flex flex-col gap-1 items-start text-[9px] hover:shadow"><b>${t}</b><span class="text-blue-700 text-[8px]">Open →</span></div>`).join('')}`)],
+// KPI tile
+["Bada number + label: ek nazar me main metric (Aaj ka production).",
+ CEN(`<div class="w-40 ${HL} rounded-lg">${KPI('Today Production','2,450 kg')}</div>`)],
+// Sparkline
+["Bina axis ki chhoti line chart jo sirf trend dikhati hai (7 din).",
+ CEN(`<div class="bg-white border rounded-lg p-2 w-40 text-[9px]"><div class="flex justify-between"><span>Efficiency</span><b>86%</b></div><svg viewBox="0 0 70 20" class="w-full h-8 ${''}"><polyline fill="none" stroke="#1d4ed8" stroke-width="2" points="0,15 10,12 20,13 30,8 40,10 50,5 60,6 70,3"/></svg></div>`)+ANN('sparkline','right-8 bottom-6')],
+// Trend badge
+["Chhota badge jo pichhle period se change batata: hara ↑, laal ↓.",
+ CEN(`${PILL('+8.2% ↑','green','text-[11px] px-2')}${PILL('−3.1% ↓','red','text-[11px] px-2')}${PILL('— 0%','gray','text-[11px] px-2')}`)],
+// List item
+["List ki ek row: left icon/avatar, beech me title + subtitle, right me meta.",
+ COL(['Nahar Spinning|Yarn vendor · Ludhiana','Vardhman|Yarn vendor · Baddi'].map((t,i)=>{const[a,b]=t.split('|');return `<div class="flex items-center gap-1.5 bg-white border rounded px-2 py-1 ${i===0?HL:''}">${AV(a.slice(0,2).toUpperCase(),'bg-indigo-500')}<div class="flex-1"><div class="text-[10px] font-medium">${a}</div><div class="text-[8px] text-slate-500">${b}</div></div><span class="text-slate-400">›</span></div>`}).join(''))],
+// Description list
+["Label–value jode, read-only detail dikhane ke liye.",
+ COL(C(`<div class="grid grid-cols-[70px_1fr] gap-y-0.5 text-[9px]"><span class="text-slate-500">Vendor</span><b>Nahar Spinning</b><span class="text-slate-500">PO Date</span><b>20-11-2026</b><span class="text-slate-500">Payment</span><b>30 days</b><span class="text-slate-500">Status</span>${PILL('Approved','green','w-fit')}</div>`))],
+// Tabs with counts
+["Tabs ke saath number: kis tab me kitne records.",
+ COL(`<div class="flex gap-3 border-b text-[9px]">${[['All',120],['Draft',8],['Pending',14],['Done',98]].map(([t,n],i)=>`<span class="pb-1 flex items-center gap-1 ${i===2?'border-b-2 border-blue-700 text-blue-700 font-semibold':'text-slate-500'}">${t}<span class="bg-slate-200 text-slate-700 rounded-full px-1 text-[8px]">${n}</span></span>`).join('')}</div>${LINES(2)}`)],
+// Tag input
+["Type karo + Enter = tag ban jata hai. Keywords/remarks tags ke liye.",
+ COL(`${L('Tags')}<div class="min-h-6 rounded-md border border-blue-500 bg-white p-1 flex flex-wrap gap-1 items-center text-[9px] ${HL}">${PILL('urgent ×','amber')}${PILL('export ×','blue')}<span>sampl</span><span class="w-px h-3 bg-slate-700"></span></div><span class="text-[8px] text-slate-500">Enter dabao tag banane ke liye</span>`)],
+// Rating stars
+["1–5 star rating (vendor rating, quality grade).",
+ CEN(`<div class="text-xl text-amber-400 ${''}">★★★★<span class="text-slate-300">★</span></div><span class="text-[10px]">4.0 · Vendor rating</span>`)],
+// Colour swatch
+["Rang ka chhota gol/chaukor namoona — shade chunne ke liye.",
+ COL(`${L('Shade')}<div class="flex gap-1">${['bg-red-700','bg-rose-500','bg-amber-500','bg-emerald-600','bg-sky-600','bg-indigo-700','bg-slate-800'].map((c,i)=>`<span class="w-6 h-6 rounded-full ${c} ${i===1?HL:''}"></span>`).join('')}</div><span class="text-[8px]">Selected: Rose Pink #F43F5E</span>`)],
+// Code block
+["Monospace font me code ka kaala box, copy button ke saath.",
+ COL(`<div class="bg-slate-900 rounded-lg p-2 font-mono text-[8px] text-green-300 relative"><span class="absolute right-1 top-1 text-slate-400 border border-slate-600 rounded px-1">Copy</span>select item, sum(qty)<br>from stock_ledger<br>group by item;</div>`)],
+// Copy button
+["Ek click me value clipboard me; click ke baad '✓ Copied' dikhe.",
+ COL(`<div class="flex items-center gap-1 bg-white border rounded px-2 py-1 font-mono text-[9px]"><span class="flex-1">PO-2026-0015</span>${B('⧉ Copy','s','h-5')}</div><div class="flex items-center gap-1 bg-white border rounded px-2 py-1 font-mono text-[9px]"><span class="flex-1">PO-2026-0015</span>${B('✓ Copied','ok','h-5')}</div>`)],
+// Shortcut hint
+["Button ya menu ke saath keyboard shortcut likha ho (Ctrl+S).",
+ COL(MENU(['Save <span class="float-right text-slate-400">Ctrl S</span>','New <span class="float-right text-slate-400">Alt N</span>','Close <span class="float-right text-slate-400">Esc</span>'],'w-36 '+HL))],
+// Link
+["Neela underline text jo kahin le jata hai. Button kaam karta hai, link le jata hai.",
+ COL(`<p class="text-[10px]">Source document: <a class="text-blue-700 underline">PO-0012</a> · Vendor: <a class="text-blue-700 underline">Nahar Spinning</a></p>`)],
+// Back button
+["'← Back' — pichhli screen pe wapas.",
+ SHELL(`<div class="flex items-center gap-1"><span class="text-blue-700 text-[10px] ${HL} rounded px-1">← Back</span><b class="text-[11px]">PO-0012</b></div>${C(LINES(4),'flex-1 flex flex-col gap-1')}`)],
+// Close button
+["× button jo popup / panel band karta hai, top-right me.",
+ CEN(`<div class="w-40 bg-white rounded-lg shadow-xl p-2 relative flex flex-col gap-1"><span class="absolute right-1.5 top-1 w-5 h-5 rounded-full hover:bg-slate-100 flex items-center justify-center ${HL}">×</span><b class="text-[10px]">Item Details</b>${LINES(3)}</div>`)],
+// Chevron
+["Chhota › / ▾ arrow jo batata hai 'yahan aur hai, khol sakte ho'.",
+ COL(`<div class="bg-white border rounded px-2 py-1 text-[10px] flex justify-between">Purchase <span class="${HL} rounded">›</span></div><div class="bg-white border rounded px-2 py-1 text-[10px] flex justify-between">Warehouse <span>▾</span></div>`)],
+// Drag handle
+["Chhe dots wala grip (⠿). Isko pakad ke row/card ko upar-neeche khiskao.",
+ COL(['Knitting','Dyeing','Printing'].map((t,i)=>`<div class="flex items-center gap-1.5 bg-white border rounded px-1.5 py-1 text-[10px] ${i===1?'shadow-lg translate-x-1 '+HL:''}"><span class="text-slate-400 tracking-tighter">⠿</span>${t}</div>`).join(''))],
+// Resize handle
+["Kone ya kinare ka grip jise khinch ke box ka size badlo.",
+ CEN(`<div class="w-40 h-20 bg-white border rounded relative p-1 flex flex-col gap-1">${LINES(2)}<span class="absolute right-0.5 bottom-0 text-slate-500 text-[10px] ${HL} rounded">◢</span></div>`)],
+// Scroll-to-top
+["Lambe page pe neeche-right chhota ↑ button, ek click me upar.",
+ `<div class="w-full h-full p-2 flex flex-col gap-1">${LINES(9)}</div><span class="absolute right-2 bottom-2 w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center ${HL}">↑</span>`],
+// Callout
+["Highlight kiya hua note box (left me rangeen patti), zaroori tip/info ke liye.",
+ COL(`<div class="border-l-4 border-blue-700 bg-blue-50 rounded-r px-2 py-1.5 text-[9px] ${HL}"><b>💡 Note</b><br>GRN qty PO qty se 5% zyada ho sakti hai.</div>`)],
+// Empty-state card
+["Jab list khaali ho: icon + 'Abhi koi record nahi' + 'Pehla banao' button.",
+ CEN(`<div class="flex flex-col items-center gap-1 text-center"><span class="text-2xl">📭</span><b class="text-[10px]">Abhi koi GRN nahi</b><span class="text-[8px] text-slate-500">Pehla GRN banao, stock update ho jayega</span>${B('+ New GRN')}</div>`)],
+// Dismissible banner
+["Banner jise × se band kar sakte ho, aur band karne ke baad wapas nahi aata.",
+ COL(`<div class="bg-blue-50 border border-blue-200 text-blue-800 text-[9px] rounded px-2 py-1 flex justify-between ${HL}">ℹ Naya Dispatch module live hai!<span>×</span></div>${LINES(3)}`)],
+// Announcement bar
+["Bilkul upar patli rangeen patti: koi announcement / maintenance notice.",
+ `<div class="w-full h-full flex flex-col"><div class="bg-indigo-700 text-white text-[9px] text-center py-1 ${HL}">📢 Sunday 2–4 PM maintenance · <u>Details</u></div>${TB()}${BODY(C(LINES(4),'flex-1 flex flex-col gap-1'))}</div>`],
+// Step dots
+["Chhote dots jo batate hain kitne steps/slides me se aap kahan ho.",
+ CEN(`<div class="flex gap-1.5 items-center">${[0,1,2,3].map(i=>`<span class="h-2 rounded-full ${i===1?'w-5 bg-blue-700':'w-2 bg-slate-300'}"></span>`).join('')}</div><span class="text-[9px] text-slate-500">Step 2 of 4</span>`)],
+// Timeline item
+["Timeline ki ek entry: dot + kisne + kya kiya + kab.",
+ COL(`<div class="flex gap-1.5 ${HL} rounded p-1 bg-white"><span class="w-2.5 h-2.5 mt-0.5 rounded-full bg-green-600 shrink-0"></span><div class="text-[9px]"><b>Rahul</b> ne status <b>Draft → Approved</b> kiya<div class="text-[8px] text-slate-500">20 Nov 2026, 11:30 AM</div></div></div>`)],
+// Comment thread
+["Document pe comments aur replies, avatar ke saath.",
+ COL(`<div class="flex gap-1">${AV('UB','bg-amber-500')}<div class="bg-white border rounded px-1.5 py-0.5 text-[9px]"><b>Uma</b> Shade thoda light hai?</div></div><div class="flex gap-1 ml-5">${AV('MK')}<div class="bg-blue-50 border rounded px-1.5 py-0.5 text-[9px]"><b>Manjeet</b> Lot L-23 se replace kar diya.</div></div>${I('Reply likho…','',true)}`)],
+// Activity feed
+["Sabki recent activity ki list, naye upar.",
+ COL(['🟢 KNT-01 started · 2m','📦 GRN-42 saved · 10m','✅ PO-13 approved · 1h','🚚 DSP-07 dispatched · 3h'].map(t=>`<div class="text-[9px] bg-white border rounded px-2 py-0.5">${t}</div>`).join(''))],
+// Mention
+["@ type karo, user list khulti hai; jisko tag karo use notification jata hai.",
+ `<div class="w-full h-full p-3 relative">${I('Please check <span class="bg-blue-100 text-blue-700 rounded px-0.5">@Rah</span>')}${MENU(['*👤 Rahul (Production)','👤 Rajesh (Store)'],'absolute left-20 top-10 w-32 '+HL)}</div>`],
+// Rich text editor
+["Toolbar (B, I, list) wala text box — formatting ke saath remarks/terms.",
+ COL(`<div class="bg-white border rounded overflow-hidden"><div class="flex gap-2 px-2 py-0.5 border-b bg-slate-50 text-[9px]"><b>B</b><i>I</i><u>U</u><span>• ≡</span><span>🔗</span></div><div class="p-1.5 text-[9px]"><b>Payment:</b> 30 days<br>• Freight extra</div></div>`)],
+// Markdown preview
+["Left me markdown likho (**bold**), right me formatted preview.",
+ `<div class="flex gap-1 p-2 h-full w-full"><div class="flex-1 bg-slate-900 text-green-300 font-mono text-[8px] p-1.5 rounded"># Terms<br>**Payment** 30 days<br>- Freight extra</div><div class="flex-1 bg-white border rounded p-1.5 text-[9px]"><b class="text-[11px]">Terms</b><br><b>Payment</b> 30 days<br>• Freight extra</div></div>`],
+// Signature pad
+["Box jisme ungli/mouse se sign karo, Clear button ke saath.",
+ COL(`<div class="bg-white border-2 border-dashed rounded h-16 relative ${HL}"><svg viewBox="0 0 120 40" class="w-full h-full"><path d="M10 28 C 20 5, 30 35, 40 18 S 60 30, 70 14 S 95 30, 110 12" fill="none" stroke="#1e3a8a" stroke-width="2"/></svg><span class="absolute left-2 bottom-1 text-[7px] text-slate-400">Sign here</span></div><div class="flex justify-end">${B('Clear','g','h-5')}</div>`)],
+// QR code
+["Chaukor kaala-safed code, phone se scan karke link/record khulta hai.",
+ CEN(`<svg viewBox="0 0 21 21" class="w-20 h-20 bg-white p-1 rounded" shape-rendering="crispEdges">${(()=>{let s='';const f=(x,y)=>s+=`<rect x="${x}" y="${y}" width="1" height="1"/>`;[[0,0],[14,0],[0,14]].forEach(([a,b])=>{for(let i=0;i<7;i++)for(let j=0;j<7;j++)if(i==0||j==0||i==6||j==6||(i>1&&i<5&&j>1&&j<5))f(a+i,b+j)});for(let i=0;i<60;i++){const x=(i*7+3)%21,y=(i*11+5)%21;if(!((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12)))f(x,y)}return s})()}</svg><span class="text-[9px]">Lot L-22<br>scan → details</span>`)],
+// Barcode
+["Khadi lines wala code, scanner se item/lot code padhne ke liye.",
+ CEN(`<div class="bg-white p-2 rounded flex flex-col items-center"><div class="flex h-12 items-stretch">${[2,1,1,3,1,2,1,1,2,3,1,1,2,1,3,1,2,1,1,2,1,3,1,1].map((w,i)=>`<span style="width:${w*1.5}px" class="${i%2?'bg-white':'bg-black'}"></span>`).join('')}</div><span class="text-[8px] font-mono tracking-widest">SIHF-L22-0045</span></div>`)],
+// Print button
+["⎙ Print button jo print-ready view khol deta hai.",
+ CEN(`${B('⎙ Print','s','h-8 '+HL)}<span>→</span><div class="w-16 h-20 bg-white shadow border p-1 flex flex-col gap-0.5">${LINES(5)}</div>`)],
+// Export menu
+["Export ▾ pe click: Excel, CSV, PDF me download.",
+ `<div class="w-full h-full p-3 relative">${B('⬇ Export ▾','s')}${MENU(['📗 Excel (.xlsx)','📄 CSV','📕 PDF'],'absolute left-3 top-11 w-28 '+HL)}</div>`],
+// Share dialog
+["Kisi ke saath share: link copy, ya user chun ke access do.",
+ CEN(`<div class="w-48 bg-white rounded-xl shadow-xl p-2 flex flex-col gap-1 text-[9px]"><b class="text-[10px]">Share PO-0012</b><div class="flex gap-1">${I('Add people…','',true)}${B('Invite','p','h-6')}</div><div class="flex items-center gap-1">${AV('RS','bg-emerald-600')}Rahul <span class="ml-auto text-slate-500">Can view ▾</span></div><div class="flex items-center gap-1 border-t pt-1">🔗<span class="flex-1 truncate text-slate-500">erp.sarvindia.com/po/12</span><u class="text-blue-700">Copy</u></div></div>`)],
+// Help icon
+["Field ke saath (?) — hover/click pe samjhata hai field kya hai.",
+ COL(`<div class="relative">${L('Pile weight <span class="inline-flex w-3 h-3 rounded-full bg-slate-300 text-[7px] items-center justify-center '+HL+'">?</span>')}${I('450 g/m²')}<span class="absolute left-16 -top-5 bg-slate-800 text-white text-[8px] px-1.5 py-0.5 rounded">Fabric ke upar wale resse ka wazan</span></div>`)],
+// Coach marks
+["Pehli baar app kholne pe guided tour: bubbles jo ek-ek button samjhate hain.",
+ `${LISTPAGE()}${DIM}<div class="absolute z-20 right-2 top-[30px]">${B('+ New','p','ring-4 ring-white')}</div><div class="absolute z-20 right-2 top-14 w-36 bg-white rounded-lg p-1.5 shadow-xl text-[8px] flex flex-col gap-1"><b>1/4 · Naya PO banao</b><span>Yahan click karke PO bana sakte ho.</span><div class="flex justify-between"><u>Skip</u>${B('Next','p','h-4 text-[8px]')}</div></div>`],
+// Changelog popup
+["'What's new' popup jo naye update ke features batata hai.",
+ CEN(`<div class="w-48 bg-white rounded-xl shadow-xl p-2 flex flex-col gap-1 text-[9px]"><b class="text-[10px]">🎉 What's new · v2.1</b><span>• Dispatch module</span><span>• Barcode scan in GRN</span><span>• Dark mode</span>${B('Got it','p','w-full h-5')}</div>`)],
+// Theme toggle
+["☀ / 🌙 button jo light aur dark mode badalta hai.",
+ CEN(`<div class="inline-flex bg-slate-200 rounded-full p-0.5 text-[10px] ${HL}"><span class="px-3 py-1 rounded-full bg-white shadow">☀ Light</span><span class="px-3 py-1">🌙 Dark</span></div>`)],
+// Language switcher
+["Bhasha badalne ka dropdown (English / हिंदी).",
+ `<div class="w-full h-full p-3 relative flex justify-end">${B('🌐 EN ▾','s')}${MENU(['*English','हिंदी','Hinglish'],'absolute right-3 top-11 '+HL)}</div>`],
+// Variants
+["Ek hi component ke alag style: size (sm/md/lg) aur type (primary/secondary/danger). Ek component, kai roop.",
+ COL(`<div class="flex gap-1 items-center">${B('Small','p','h-5 text-[8px]')}${B('Medium','p')}${B('Large','p','h-8 text-[11px] px-3')}</div><div class="flex gap-1">${B('Primary')}${B('Secondary','s')}${B('Danger','d')}${B('Ghost','g')}</div>`)],
+];
+
+const S3 = [
+// Text input
+["Ek line ka text box jisme user type karta hai.",
+ COL(F('Item name','Mink Blanket 2-ply','',HL))],
+// Label
+["Field ke upar likha naam, hamesha dikhna chahiye (sirf placeholder pe bharosa nahi).",
+ COL(`<div><div class="text-[10px] font-semibold text-slate-700 mb-0.5 ${HL} rounded w-fit px-0.5">Vendor name</div>${I('Nahar Spinning')}</div>`)],
+// Placeholder
+["Khaali box ke andar halka gray hint jo type karte hi gayab ho jata hai. Example dikhane ke liye, label ki jagah nahi.",
+ COL(`${L('Lot number')}${I('e.g. L-2026-045','',true)}`)+ANN('placeholder','right-4 top-[60px]')],
+// Helper text
+["Field ke neeche chhota note jo samjhata hai kya bharna hai.",
+ COL(`${F('GSM','450')}<span class="text-[8px] text-slate-500 ${HL} rounded w-fit px-0.5">Blanket ka weight per m², 200–800 ke beech</span>`)],
+// Required mark
+["Label ke saath laal * = ye field bharna zaroori hai.",
+ COL(`${F('Vendor','',true)}${F('Remarks','')}<span class="text-[8px] text-slate-500"><span class="text-red-600">*</span> = required</span>`)],
+// Inline validation
+["Galti field ke theek neeche laal text me, type karte hi ya turant.",
+ COL(`${L('Qty',true)}${I('-5','border-red-500 ring-1 ring-red-200')}<span class="text-[8px] text-red-600">⚠ Qty 0 se zyada honi chahiye</span>`)],
+// Validate on blur
+["Jab user field chhod ke aage jaye (blur), tab check karo. Type karte waqt laal mat dikhao.",
+ COL(`<div class="flex items-center gap-1 text-[8px] text-slate-500"><span class="bg-slate-200 rounded px-1">typing… (koi error nahi)</span>→<span class="bg-slate-200 rounded px-1">Tab dabaya</span>→<span class="text-red-600">check!</span></div>${L('Email')}${I('mis@sarvindia','border-red-500')}<span class="text-[8px] text-red-600">Email galat hai</span>`)],
+// Validate on submit
+["Save dabane pe sab fields ek saath check, galat wale laal.",
+ COL(`${F('Vendor','',true,'border-red-500')}<span class="text-[8px] text-red-600 -mt-1">Required</span>${F('Date','20-11-2026',true)}<div class="flex justify-end">${B('Save ✗','p',HL)}</div>`)],
+// Error summary
+["Form ke upar saari galtiyon ki list; click karo to us field pe pahunch jao.",
+ COL(`<div class="bg-red-50 border border-red-300 rounded px-2 py-1 text-[9px] text-red-700 ${HL}"><b>2 galtiyan theek karo:</b><br>• <u>Vendor</u> required hai<br>• <u>Qty</u> 0 se zyada ho</div>${F('Vendor','',true,'border-red-500')}`)],
+// Disabled field
+["Gray, click nahi hota. Jab tak pehli field (vendor) na bhari ho.",
+ COL(`${F('Vendor','Select vendor ▾',true,'',true)}${F('Item','🔒 Pehle vendor chuno','','bg-slate-100 text-slate-400 cursor-not-allowed')}`)],
+// Read-only field
+["Dikhta hai par edit nahi hota (jaise auto total). Disabled se alag — padhne/copy karne layak.",
+ COL(`${F('Qty','120')}${F('Rate','₹380')}<div>${L('Amount (auto)')}<div class="h-6 rounded-md bg-slate-50 border border-dashed border-slate-300 px-2 flex items-center justify-end font-semibold text-[10px] ${HL}">₹45,600</div></div>`)],
+// Default value
+["Form khulte hi pehle se bhara value (aaj ki date, current shift). Typing bachti hai.",
+ COL(`<div class="grid grid-cols-2 gap-1">${F('Date','20-11-2026','', 'bg-blue-50')}${F('Shift','B ▾','','bg-blue-50')}</div><span class="text-[8px] text-blue-700">✨ apne aap bhara</span>`)],
+// Auto-fill
+["Ek cheez chuno (item), baaki fields (unit, rate, tax) apne aap bhar jaayen.",
+ COL(`${F('Item','Acrylic Yarn 2/30 ▾')}<div class="grid grid-cols-3 gap-1">${F('Unit','kg','','bg-green-50 border-green-300')}${F('Rate','₹245','','bg-green-50 border-green-300')}${F('GST','12%','','bg-green-50 border-green-300')}</div>`)+ANN('auto-filled ✓','right-3 bottom-4')],
+// Auto-number
+["Save karte hi document number khud banta hai (PO-2026-0001), haath se nahi.",
+ COL(`<div class="flex items-center gap-1 text-[10px]"><span class="text-slate-500">PO No:</span><span class="bg-slate-100 border border-dashed rounded px-1 text-slate-400">New</span>→<b class="text-blue-700 ${HL} rounded px-1">PO-2026-0015</b></div><span class="text-[8px] text-slate-500">Save pe database sequence se</span>`)],
+// Auto stamp
+["Kisne banaya, kab banaya — apne aap record hota hai.",
+ COL(C(`<div class="text-[8px] text-slate-500 flex flex-col gap-0.5 ${HL} rounded p-1"><span>👤 Created by: <b class="text-slate-700">Manjeet</b></span><span>🕘 Created at: <b class="text-slate-700">20-11-2026 15:23</b></span><span>✏️ Updated: <b class="text-slate-700">Rahul · 15:40</b></span></div>`))],
+// Input mask
+["Field ek fixed pattern me hi value le, jaise 10-digit phone.",
+ COL(`${L('Mobile')}${I('<span>98765</span><span class="text-slate-300">-_____</span>','',false)}<span class="text-[8px] text-slate-500">Sirf digits · 10 ank</span>`)],
+// Numeric input
+["Sirf numbers; mobile pe number keypad khule (inputMode decimal).",
+ `<div class="flex w-full h-full p-2 gap-2 items-center"><div class="flex-1">${F('Weight (kg)','12.5')}</div>${PH(`<div class="p-1">${I('12.5')}</div><div class="mt-auto grid grid-cols-3 gap-0.5 p-1 bg-slate-200 text-[8px] text-center">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<span class="bg-white rounded">${k}</span>`).join('')}</div>`,'!mx-0 w-[70px]')}</div>`],
+// Decimal precision
+["Decimal ke baad kitne ank: weight 3, amount 2.",
+ COL(`<div class="grid grid-cols-2 gap-1">${F('Weight','12.450 kg')}${F('Amount','₹4,580.00')}</div><span class="text-[8px] text-slate-500">weight → 3 decimal · amount → 2 decimal</span>`)],
+// Unit suffix
+["Unit field ke andar right kinare pe likha (kg), taaki user ko pata rahe.",
+ COL(`${L('Net weight')}<div class="h-6 rounded-md border border-slate-300 bg-white px-2 flex items-center text-[10px]"><span class="flex-1">245.5</span><span class="text-slate-500 bg-slate-100 rounded px-1 ${HL}">kg</span></div>`)],
+// Currency format
+["₹ sign aur Indian comma: 1,24,500 (lakh style), 124,500 nahi.",
+ CEN(`<div class="flex flex-col gap-1 text-[11px] font-mono"><span class="text-red-600 line-through">124500.5</span><span class="text-red-600 line-through">$124,500</span><b class="text-green-700">₹1,24,500.50</b></div>`)],
+// Min / max
+["Value ki seema. Efficiency 0–100 ke bahar ho to rok do.",
+ COL(`${L('Efficiency %')}${I('120','border-red-500')}<span class="text-[8px] text-red-600">0 se 100 ke beech hona chahiye</span>`)],
+// Character counter
+["Textbox ke neeche '45/200' — kitne akshar likhe aur limit kitni.",
+ COL(`${L('Remarks')}<div class="h-12 rounded-md border bg-white p-1 text-[9px]">Shade variation in lot L-22, hold for QC.</div><span class="text-[8px] text-slate-500 text-right ${HL} rounded w-fit ml-auto px-0.5">45 / 200</span>`)],
+// Textarea
+["Kai lines wala bada text box (remarks, address).",
+ COL(`${L('Remarks')}<div class="h-14 rounded-md border bg-white p-1 text-[9px] leading-relaxed ${HL}">Line 1: Shade variation<br>Line 2: Hold for QC<br><span class="text-slate-300">Line 3…</span></div>`)],
+// Auto-grow
+["Textarea jaise-jaise type karo, apne aap lamba hota jaye (andar scroll nahi).",
+ CEN(`<div class="w-24 h-8 border rounded bg-white p-1 text-[8px]">Line 1…</div><span>→</span><div class="w-24 h-16 border-2 border-blue-500 rounded bg-white p-1 text-[8px]">Line 1…<br>Line 2…<br>Line 3…<br>Line 4…</div>`)],
+// Password field
+["Password •••• chhupa rahe; 👁 icon se dikhao/chhupao.",
+ COL(`${L('Password')}<div class="h-6 rounded-md border border-slate-300 bg-white px-2 flex items-center text-[10px]"><span class="flex-1 tracking-widest">••••••••</span><span class="${HL} rounded">👁</span></div>`)],
+// Type-ahead
+["Type karte hi server se matching results aate hain (2 akshar ke baad).",
+ `<div class="w-full h-full p-3 relative">${F('Item','ac|')}${MENU(['*<b>Ac</b>rylic Yarn 2/30','<b>Ac</b>rylic Yarn 2/40','<b>Ac</b>id Dye Red'],'absolute left-3 top-12 w-40 '+HL)}</div>`],
+// Debounce
+["Har akshar pe server call mat karo; typing 300ms ruke tab ek hi call. Speed + server load dono bachte hain.",
+ COL(`<div class="flex items-end gap-0.5 text-[8px] h-10">${['a','ac','acr','acry'].map(t=>`<div class="flex flex-col items-center gap-0.5"><span class="bg-slate-200 rounded px-1">${t}</span><span class="text-slate-400">✗</span></div>`).join('')}<div class="flex flex-col items-center gap-0.5 ml-1"><span class="text-pink-600">⏱ 300ms</span><span class="bg-blue-700 text-white rounded px-1">1 call ✓</span></div></div><span class="text-[8px] text-slate-500">4 keystrokes → sirf 1 request</span>`)],
+// Cascading dropdowns
+["Pehla dropdown chuno (Category), doosra usi hisaab se filter ho (Items).",
+ COL(`<div class="grid grid-cols-2 gap-1 items-end">${F('Category','Yarn ▾')}${F('Item','Acrylic 2/30 ▾','',HL)}</div><span class="text-[8px] text-slate-500">Category = Yarn → sirf yarn items dikhte hain</span>`)],
+// Dependent field
+["Field jiski value doosri fields pe tiki hai (Rate = vendor + item ka rate).",
+ COL(`<div class="grid grid-cols-2 gap-1">${F('Vendor','Nahar')}${F('Item','Yarn 2/30')}</div><div class="text-center text-[10px]">↓</div>${F('Rate','₹245 (Nahar ka rate)','','bg-blue-50 '+HL)}`)],
+// Conditional field
+["Field jo sirf kisi condition pe dikhe: Status = Rejected → 'Rejection reason'.",
+ COL(`${F('QC Status','Rejected ▾')}<div class="${HL} rounded">${F('Rejection reason','Shade mismatch',true)}</div><span class="text-[8px] text-slate-500">Passed hota to ye field chhupi rehti</span>`)],
+// Field group
+["Fields ko headings ke neeche group karo: General, Delivery, Payment.",
+ COL(['General','Delivery'].map(t=>`<div class="border rounded bg-white p-1"><b class="text-[9px] text-blue-700">${t}</b><div class="grid grid-cols-2 gap-1 mt-0.5">${G('h-4','h-4','bg-slate-100 border')}${G('h-4','h-4','bg-slate-100 border')}</div></div>`).join(''))],
+// Form grid
+["Header fields ko 3-column grid me, taaki screen pe kam jagah le.",
+ COL(`<div class="grid grid-cols-3 gap-1 ${HL} rounded p-0.5">${F('PO No','Auto')}${F('Date','20-11-26')}${F('Vendor','Nahar',true)}${F('Ref','Q-45')}${F('Delivery','25-11-26')}${F('Payment','30 days')}</div>`)],
+// Inline edit
+["Value pe click karo, wahin edit box ban jata hai — alag form nahi khulta.",
+ CEN(`<div class="flex flex-col gap-1 text-[10px]"><div class="flex gap-1 items-center"><span class="text-slate-500">Rate:</span><span class="border-b border-dashed">₹245 ✏️</span></div><span class="text-center">↓ click</span><div class="flex gap-1 items-center"><span class="text-slate-500">Rate:</span><span class="border-2 border-blue-600 rounded px-1 bg-white">250|</span><span class="text-green-600">✓</span><span class="text-red-600">✗</span></div></div>`)],
+// Editable cell
+["Table cell pe double-click = edit; Enter = save, Esc = cancel. Excel jaisa.",
+ COL(`<div class="bg-white rounded-lg border overflow-hidden text-[9px]">${TR(['Item','Qty','Rate'],'bg-slate-50 font-semibold')}<div class="flex border-b"><div class="flex-1 px-1 py-[3px]">Yarn 2/30</div><div class="flex-1 px-1 py-[1px]"><div class="border-2 border-blue-600 rounded px-1 text-right bg-blue-50">125|</div></div><div class="flex-1 px-1 py-[3px] text-right">₹245</div></div>${TR(['Dye Red','40','₹900'])}</div><span class="text-[8px] text-slate-500">Enter ↵ save · Esc cancel</span>`)],
+// Line-items grid
+["Header ke neeche items ki rows: Item, Qty, Rate, Amount. Har document ka dil.",
+ COL(TBL(['#','Item','Qty','Rate','Amount'],[['1','Yarn 2/30','120','₹245','₹29,400'],['2','Dye Red','4','₹900','₹3,600'],['3','Poly Bag','800','₹2','₹1,600']],HL))],
+// Add a line
+["Grid ke neeche 'Add a line' link, nayi khaali row jodne ke liye.",
+ COL(`${TBL(['Item','Qty','Amount'],[['Yarn 2/30','120','₹29,400']])}<span class="text-[10px] text-blue-700 ${HL} rounded w-fit px-1">+ Add a line</span>`)],
+// Delete row
+["Har row ke end pe 🗑; delete karne ke baad 'Undo' ka mauka.",
+ COL(`${TBL(['Item','Qty',''],[['Yarn 2/30','120','🗑'],['Dye Red','4','🗑']])}<div class="bg-slate-800 text-white text-[9px] rounded px-2 py-1 flex justify-between">Row deleted <u class="text-blue-300">Undo</u></div>`)],
+// Duplicate row
+["Ek click me row ki copy neeche ban jaaye (sirf lot badalna ho to).",
+ COL(`${TBL(['Item','Lot','Qty',''],[['Yarn 2/30','L-22','120','⧉'],['Yarn 2/30','L-23','120','⧉']])}`)+ANN('copy ↓','right-3 top-[70px]')],
+// Reorder rows
+["Rows ko drag handle se upar-neeche khiskao; sequence save ho.",
+ COL(['1 ⠿ Knitting','2 ⠿ Dyeing','3 ⠿ Printing'].map((t,i)=>`<div class="bg-white border rounded px-2 py-0.5 text-[9px] ${i===2?'shadow-lg -translate-y-1 '+HL:''}">${t}</div>`).join(''))],
+// Computed column
+["Column jo khud calculate hota hai: Amount = Qty × Rate. Read-only.",
+ COL(`<div class="bg-white rounded-lg border overflow-hidden text-[9px]">${TR(['Qty','Rate','Amount 🔒'],'bg-slate-50 font-semibold')}<div class="flex"><div class="flex-1 px-1 py-[3px] text-right">120</div><div class="flex-1 px-1 py-[3px] text-right">× ₹245</div><div class="flex-1 px-1 py-[3px] text-right bg-slate-50 font-semibold ${HL}">= ₹29,400</div></div></div>`)],
+// Row total
+["Har row ke right end pe us line ka total.",
+ COL(TBL(['Item','Qty','Rate','Line total'],[['Yarn','120','₹245','<b>₹29,400</b>'],['Dye','4','₹900','<b>₹3,600</b>']]))+ANN('row total →','right-3 top-4')],
+// Totals block
+["Grid ke neeche Subtotal, Tax, Discount, Grand Total ka block — database calculate kare.",
+ `<div class="w-full h-full p-2 flex justify-end items-center"><div class="w-36 bg-white border rounded p-1.5 text-[9px] flex flex-col gap-0.5 ${HL}"><div class="flex justify-between"><span>Subtotal</span><span>₹34,600</span></div><div class="flex justify-between"><span>Discount</span><span>−₹600</span></div><div class="flex justify-between"><span>GST</span><span>₹4,080</span></div><div class="flex justify-between border-t pt-0.5 font-bold text-[10px]"><span>Grand Total</span><span>₹38,080</span></div></div></div>`],
+// Tax line
+["Har line pe GST calculate karo, aur neeche rate-wise tax summary.",
+ COL(`${TBL(['Item','Taxable','GST%','GST'],[['Yarn','₹29,400','12%','₹3,528'],['Bag','₹1,600','18%','₹288']])}<div class="text-[8px] bg-white border rounded px-1 py-0.5">GST 12%: ₹3,528 · GST 18%: ₹288</div>`)],
+// Rounding rule
+["Pehle har line round karo, phir jodo; round-off alag line me dikhao.",
+ `<div class="w-full h-full p-2 flex justify-end items-center"><div class="w-40 bg-white border rounded p-1.5 text-[9px] flex flex-col gap-0.5"><div class="flex justify-between"><span>Total</span><span>₹38,079.60</span></div><div class="flex justify-between ${HL} rounded"><span>Round off</span><span>+₹0.40</span></div><div class="flex justify-between border-t pt-0.5 font-bold"><span>Net Payable</span><span>₹38,080.00</span></div></div></div>`],
+// Lookup column
+["Row ke saath read-only info jo doosri table se aati hai (on-hand stock).",
+ COL(TBL(['Item','Issue Qty','On hand 🔒'],[['Yarn 2/30','120','<span class="text-green-700">540 kg</span>'],['Dye Red','4','<span class="text-red-600">2 kg ⚠</span>']]))+ANN('lookup','right-3 top-4')],
+// Load lines
+["Button jo source document (PO / BOM) se saari lines ek baar me grid me laata hai.",
+ COL(`<div class="flex justify-between items-center">${F('Source PO','PO-0012')}<div class="pl-1 pt-3">${B('⤓ Load PO Lines','ok','',HL)}</div></div>${TBL(['Item','PO Qty','GRN Qty'],[['Yarn 2/30','500','500'],['Dye Red','10','10']],'opacity-90')}`)],
+// Paste from Excel
+["Excel se rows copy karo, grid me Ctrl+V — sab rows aa jaayen.",
+ CEN(`<div class="w-20 bg-white border text-[7px]"><div class="bg-green-700 text-white px-1">Excel</div>${['Yarn  120','Dye   4','Bag   800'].map(t=>`<div class="px-1 border-b bg-blue-100">${t}</div>`).join('')}</div><span class="text-[9px]">Ctrl+V →</span><div class="w-24">${TBL(['Item','Qty'],[['Yarn','120'],['Dye','4'],['Bag','800']])}</div>`)],
+// CSV import
+["CSV file upload karke ek saath bahut saare records bana do.",
+ CEN(`<div class="w-20 h-16 bg-white border rounded flex flex-col items-center justify-center text-[9px]">📄<b>items.csv</b><span class="text-slate-500">1,240 rows</span></div><span>→</span>${B('⬆ Import','p','h-8')}<span>→</span><span class="text-[9px] text-green-700">✓ 1,238 created</span>`)],
+// Import mapping
+["Import se pehle CSV ke column ko app ke field se jodo.",
+ COL(`<div class="bg-white border rounded text-[9px] p-1 flex flex-col gap-0.5">${[['Item Name','item_name'],['Qty (kg)','qty'],['Rate Rs','rate']].map(([a,b])=>`<div class="flex items-center gap-1"><span class="flex-1 bg-slate-100 rounded px-1">${a}</span>→<span class="flex-1 border rounded px-1">${b} ▾</span></div>`).join('')}</div>`)],
+// Import preview
+["Commit se pehle pehli 10 rows aur errors dikhao.",
+ COL(`${TBL(['Row','Item','Qty','Check'],[['1','Yarn','120','✅'],['2','Dye','abc','<span class="text-red-600">❌ qty</span>'],['3','Bag','800','✅']])}<div class="flex justify-end gap-1">${B('Cancel','s','h-5')}${B('Import 2 valid','p','h-5')}</div>`)],
+// Error report
+["Fail hui rows ki file download, har row ke saath kaaran.",
+ COL(`<div class="bg-red-50 border border-red-300 rounded px-2 py-1 text-[9px] text-red-700">⚠ 2 rows fail hui</div>${TBL(['Row','Reason'],[['2','Qty number nahi hai'],['17','Item code duplicate']])}${B('⬇ Download errors.csv','s','w-fit h-5')}`)],
+// Template download
+["Sample CSV template jisme sahi column headers pehle se hain.",
+ CEN(`<div class="flex flex-col items-center gap-1">${B('⬇ Download template','s',HL)}<div class="font-mono text-[8px] bg-white border rounded px-1">item_code,item_name,qty,unit,rate</div></div>`)],
+// Scan input
+["Field jo barcode scanner ka input le aur khud submit ho jaye.",
+ COL(`${L('Scan lot barcode')}<div class="h-7 rounded-md border-2 border-green-500 bg-white px-2 flex items-center gap-1 text-[10px] font-mono">▮▯▮▮ SIHF-L22-0045 <span class="ml-auto text-green-600">✓</span></div><span class="text-[8px] text-green-700">Scanned → Lot L-22 add ho gaya</span>`)],
+// Keyboard-first
+["Poora form bina mouse ke bhar sako: Tab, Enter, shortcuts. Data entry operator ki speed 2x.",
+ COL(`<div class="flex gap-1 text-[9px] items-center">${['Tab','Enter','Ctrl S','Esc'].map(k=>`<kbd class="bg-white border-b-2 border-slate-400 rounded px-1.5 py-0.5 font-mono">${k}</kbd>`).join('')}</div><span class="text-[9px]">🖱 ❌ &nbsp; ⌨ ✅</span>`)],
+// Enter to next
+["Enter dabao to agle field pe jao; last field pe nayi row ban jaye.",
+ COL(`<div class="flex items-center gap-1 text-[9px]">${I('120','w-14 border-blue-600')}<span>↵ →</span>${I('245','w-14')}<span>↵ →</span><span class="bg-blue-50 text-blue-700 rounded px-1">+ new row</span></div>`)],
+// Tab order
+["Tab dabane pe focus wahi kram follow kare jo screen pe dikh raha hai (left→right, upar→neeche).",
+ COL(`<div class="grid grid-cols-3 gap-1">${[1,2,3,4,5,6].map(n=>`<div class="relative h-6 border rounded bg-white"><span class="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 rounded-full bg-pink-500 text-white text-[7px] flex items-center justify-center">${n}</span></div>`).join('')}</div>`)],
+// Autofocus
+["Form khulte hi pehle field me cursor (focus) — seedha type karna shuru.",
+ COL(`<div>${L('Vendor',true)}<div class="h-6 rounded-md border-2 border-blue-600 ring-2 ring-blue-200 bg-white px-2 flex items-center"><span class="w-px h-3 bg-slate-800 animate-pulse"></span></div></div>${F('Date','20-11-2026')}`)],
+// Shortcuts
+["Keyboard combos: Ctrl+S = save, Esc = band, Alt+N = new.",
+ COL(`<div class="bg-white border rounded p-1.5 text-[9px] flex flex-col gap-0.5">${[['Save','Ctrl S'],['Close','Esc'],['New','Alt N'],['Search','Ctrl K']].map(([a,b])=>`<div class="flex justify-between">${a}<kbd class="font-mono bg-slate-100 border rounded px-1">${b}</kbd></div>`).join('')}</div>`)],
+// Button states
+["Button ki halat badalti hai: Save → Saving… → ✓ Saved.",
+ CEN(`${B('Save')}<span>→</span>${B('<span class="w-2.5 h-2.5 border-2 border-white/40 border-t-white rounded-full animate-spin mr-1"></span>Saving…','p','opacity-80')}<span>→</span>${B('✓ Saved','ok')}`)],
+// Disable while saving
+["Request chal rahi ho to Save button band (gray), taaki dobara na dabe.",
+ CEN(`${B('<span class="w-2.5 h-2.5 border-2 border-slate-300 border-t-slate-500 rounded-full animate-spin mr-1"></span>Saving…','x','h-8 cursor-not-allowed '+HL)}<span class="text-[9px] text-slate-500">click kaam nahi karega</span>`)],
+// Double-submit guard
+["Do baar jaldi click se do record na bane. Button lock + client UUID + database UNIQUE.",
+ CEN(`<div class="flex flex-col items-center gap-1 text-[9px]"><span>🖱🖱 2 fast clicks</span><span>↓</span><div class="flex gap-1"><span class="bg-green-100 text-green-700 rounded px-1">GRN-42 ✓</span><span class="bg-slate-100 text-slate-400 line-through rounded px-1">GRN-43</span></div><span class="text-green-700">sirf 1 record bana</span></div>`)],
+// Save draft
+["Adhoora form bhi 'Draft' me save kar sakte ho, baad me pura karo.",
+ COL(`<div class="flex justify-between items-center"><b class="text-[10px]">PO (new)</b>${PILL('Draft','gray')}</div>${F('Vendor','Nahar')}${F('Items','— abhi baaki —','','',true)}<div class="flex justify-end gap-1">${B('Save Draft','s',HL)}${B('Submit','x')}</div>`)],
+// Autosave
+["Har 10 second me draft khud save; top pe 'Saved 2 sec ago'.",
+ COL(`<div class="flex justify-between text-[9px]"><b>GRN-42</b><span class="text-slate-500 ${HL} rounded px-1">☁ Auto-saved · 2 sec ago</span></div>${F('Remarks','Shade check pending…')}`)],
+// Unsaved warning
+["Bina save kiye page chhodne lago to warning: 'Changes kho jaayenge'.",
+ `<div class="w-full h-full p-2 flex flex-col gap-1">${F('Qty','125 (badla)')}</div>${DIM}<div class="absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-44 bg-white rounded-xl p-2 shadow-2xl text-[9px] flex flex-col gap-1"><b class="text-[10px]">⚠ Unsaved changes</b><span>Chhodoge to changes kho jaayenge.</span><div class="flex justify-end gap-1">${B('Leave','s','h-5')}${B('Stay & Save','p','h-5')}</div></div>`],
+// Dirty state
+["Load ke baad kuch badla = form 'dirty'. Tabhi Save enable karo, warna gray.",
+ CEN(`<div class="flex flex-col gap-1 items-center w-24">${I('120')}${B('Save','x','w-full')}<span class="text-[8px] text-slate-500">kuch nahi badla</span></div><div class="flex flex-col gap-1 items-center w-24">${I('125 •','border-amber-500')}${B('Save','p','w-full')}<span class="text-[8px] text-amber-600">badla (dirty)</span></div>`)],
+// Reset
+["Reset dabao to form last saved values pe wapas.",
+ COL(`${F('Qty','125 → 120')}${F('Rate','250 → 245')}<div class="flex gap-1 justify-end">${B('↺ Reset','s',HL)}${B('Save','p')}</div>`)],
+// Save & New
+["Save ke baad naya khaali form, date aur shift wahi bhari — lagataar entry ke liye.",
+ CEN(`<div class="w-24 bg-white border rounded p-1 flex flex-col gap-0.5 text-[8px]"><b>Entry #1 ✓</b>${I('Shift B','h-4')}${I('KNT-01','h-4')}</div><span class="text-[9px]">Save & New →</span><div class="w-24 bg-white border-2 border-blue-500 rounded p-1 flex flex-col gap-0.5 text-[8px]"><b>Entry #2</b>${I('Shift B','h-4 bg-blue-50')}${I('','h-4')}</div>`)],
+// Save & Close
+["Save karke seedha list pe wapas.",
+ CEN(`<div class="w-20 bg-white border rounded p-1 text-[8px] flex flex-col gap-0.5"><b>Form</b>${G()}${G()}</div><span class="text-[9px]">Save & Close →</span><div class="w-24">${TBL(['PO'],[['PO-15 ✨'],['PO-14']])}</div>`)],
+// Clone
+["Purane record ki copy naye Draft me (number naya, data wahi).",
+ CEN(`<div class="w-20 bg-white border rounded p-1 text-[8px]"><b>PO-0012</b> ${PILL('Approved','green')}${LINES(2)}</div><span class="text-[9px]">⧉ Clone →</span><div class="w-20 bg-white border-2 border-blue-500 rounded p-1 text-[8px]"><b>PO-0016</b> ${PILL('Draft','gray')}${LINES(2)}</div>`)],
+// Review step
+["Final submit se pehle summary screen: sab ek baar dekh lo.",
+ COL(`${C(`<b class="text-[10px]">Review & Submit</b><div class="text-[9px] grid grid-cols-2 gap-x-2"><span class="text-slate-500">Vendor</span><span>Nahar</span><span class="text-slate-500">Items</span><span>3 lines</span><span class="text-slate-500">Total</span><b>₹38,080</b></div>`)}<div class="flex justify-between">${B('← Edit','s')}${B('Submit ✓')}</div>`)],
+// Attachment field
+["Document ke saath files attach (max 5), list me dikhe.",
+ COL(`${L('Attachments (2/5)')}<div class="bg-white border rounded text-[9px]">${['📕 invoice.pdf · 1.2MB','🖼 lot_photo.jpg · 800KB'].map(t=>`<div class="px-2 py-0.5 border-b flex justify-between">${t}<span>×</span></div>`).join('')}<div class="px-2 py-0.5 text-blue-700">+ Attach file</div></div>`)],
+// File limits
+["Sirf allowed types (PDF/JPG/PNG) aur max size (5 MB). Galat file pe saaf message.",
+ COL(`<div class="border-2 border-dashed rounded p-2 text-center text-[9px] text-slate-500">PDF, JPG, PNG · max 5 MB</div><div class="bg-red-50 border border-red-300 rounded px-2 py-0.5 text-[9px] text-red-700">❌ video.mp4 — type allowed nahi</div><div class="bg-red-50 border border-red-300 rounded px-2 py-0.5 text-[9px] text-red-700">❌ scan.pdf — 12 MB (limit 5 MB)</div>`)],
+// Image preview
+["Upload se pehle photo ka preview dikhao.",
+ COL(`<div class="flex gap-1.5 items-center"><div class="w-16 h-16 rounded bg-gradient-to-br from-sky-400 to-blue-300 relative ${HL}"><span class="absolute top-0 right-0.5 text-white">×</span></div><div class="text-[9px]">lot_L22.jpg<br><span class="text-slate-500">1.1 MB</span><br>${B('⬆ Upload','p','h-5')}</div></div>`)],
+// Camera capture
+["Mobile pe button seedha camera khole, photo lo aur attach.",
+ PH(`<div class="flex-1 bg-slate-800 flex items-center justify-center"><div class="w-12 h-10 border-2 border-white/60 rounded"></div></div><div class="h-8 bg-black flex items-center justify-center"><span class="w-6 h-6 rounded-full bg-white ring-2 ring-slate-500"></span></div>`)],
+// Back-date rule
+["Pichhli date ki entry sirf 2 din tak; usse purani ke liye manager approval.",
+ COL(`${L('Entry date')}${I('📅 15-11-2026','border-amber-500')}<span class="text-[8px] text-amber-700">⚠ 5 din purani — manager approval chahiye</span><span class="text-[8px] text-slate-500">Operator: max 2 din back-date</span>`)],
+// Future-date block
+["Aane wali date allowed nahi (production kal ka nahi likh sakte).",
+ COL(`${L('Production date')}${I('📅 25-11-2026','border-red-500')}<span class="text-[8px] text-red-600">❌ Future date allowed nahi</span>`)],
+// Shift selector
+["Abhi ke time se shift khud chuni ho (3 PM = Shift B).",
+ COL(`<div class="text-[8px] text-slate-500">🕒 Abhi 15:23</div><div class="flex gap-1 ${HL} rounded p-0.5">${[['A','6–14'],['B','14–22'],['C','22–6']].map(([s,t],i)=>`<div class="flex-1 rounded border text-center text-[9px] py-0.5 ${i===1?'bg-blue-700 text-white border-blue-700':'bg-white'}"><b>${s}</b><div class="text-[7px] opacity-80">${t}</div></div>`).join('')}</div>`)],
+// Duplicate check
+["Same machine + date + shift ki entry pehle se ho to warning (database UNIQUE).",
+ COL(`<div class="grid grid-cols-3 gap-1">${F('Machine','KNT-01')}${F('Date','20-11')}${F('Shift','B')}</div><div class="bg-amber-50 border border-amber-300 rounded px-2 py-1 text-[9px] text-amber-800">⚠ Is shift ka data already entered hai · <u>Open existing</u></div>`)],
+// Unique check
+["Type karte hi check: ye item code pehle se to nahi hai.",
+ COL(`${L('Item code',true)}<div class="h-6 rounded-md border border-red-500 bg-white px-2 flex items-center text-[10px]"><span class="flex-1">YRN-230</span><span class="w-2.5 h-2.5 border-2 border-slate-300 border-t-slate-600 rounded-full"></span></div><span class="text-[8px] text-red-600">❌ YRN-230 pehle se exist karta hai</span>`)],
+// Cross-field validation
+["Do fields ko saath check karo: End time Start time ke baad ho.",
+ COL(`<div class="grid grid-cols-2 gap-1">${F('Start','14:00')}${F('End','13:30','','border-red-500')}</div><span class="text-[8px] text-red-600">❌ End time Start ke baad hona chahiye</span>`)],
+// Business rule
+["Factory ka niyam: Issue qty on-hand stock se zyada nahi ho sakti.",
+ COL(`<div class="grid grid-cols-2 gap-1">${F('On hand','540 kg','','bg-slate-50')}${F('Issue qty','600','','border-red-500')}</div><span class="text-[8px] text-red-600">❌ Stock sirf 540 kg hai</span>`)],
+// Warning vs block
+["Halki galti = warning (aage badh sakte ho). Badi galti = block (ruk jao).",
+ COL(`<div class="bg-amber-50 border border-amber-300 rounded px-2 py-1 text-[9px] text-amber-800 flex justify-between items-center">⚠ +6% over-receipt <span class="text-[8px]">${B('Continue','s','h-4 text-[8px]')}</span></div><div class="bg-red-50 border border-red-300 rounded px-2 py-1 text-[9px] text-red-700">⛔ +12% over-receipt — blocked</div>`)],
+// Destructive confirm
+["Bada nuksaan karne wale kaam (sab lines clear) se pehle confirm.",
+ `<div class="w-full h-full p-2">${TBL(['Item','Qty'],[['Yarn','120'],['Dye','4'],['Bag','800']])}</div>${DIM}<div class="absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-44 bg-white rounded-xl p-2 shadow-2xl text-[9px] flex flex-col gap-1"><b class="text-[10px]">Clear all 3 lines?</b><span class="text-slate-500">Ye undo nahi hoga.</span><div class="flex justify-end gap-1">${B('Cancel','s','h-5')}${B('Clear all','d','h-5')}</div></div>`],
+// Success feedback
+["Save ke baad saaf batao kya hua: naya document number + aage kya karna hai.",
+ COL(`<div class="bg-green-50 border border-green-300 rounded-lg p-2 text-[9px] text-green-800 flex flex-col gap-1 ${HL}"><b class="text-[10px]">✓ PO-2026-0015 saved</b><span>Approval ke liye Manager ko bheja gaya.</span><div class="flex gap-1">${B('View PO','s','h-5')}${B('+ New PO','p','h-5')}</div></div>`)],
+];
+
+const DATA=[{"t": "App shell (fixed frame around every page)", "p": "Build an app shell: left sidebar, top bar, scrolling content area.", "s": 1}, {"t": "Sidebar (vertical menu on the left)", "p": "Add a collapsible sidebar with icons and labels.", "s": 1}, {"t": "Icon rail (sidebar shrunk to icons only)", "p": "When collapsed, show an icon rail with tooltips.", "s": 1}, {"t": "Top bar (strip across the top)", "p": "Keep a sticky top bar with logo, search and user avatar.", "s": 1}, {"t": "Hamburger (three stacked lines icon)", "p": "On mobile, hide the sidebar behind a hamburger button.", "s": 1}, {"t": "Drawer (panel sliding in from an edge)", "p": "Open the mobile menu as a left drawer.", "s": 1}, {"t": "Breadcrumb (Home > Purchase > PO-0012)", "p": "Show a clickable breadcrumb under the top bar.", "s": 1}, {"t": "Page header (title row with buttons)", "p": "Title on the left, primary action on the right.", "s": 1}, {"t": "Footer (strip at the bottom)", "p": "Add a slim footer with app version and year.", "s": 1}, {"t": "Sticky (stays visible while scrolling)", "p": "Make the table header sticky.", "s": 1}, {"t": "Fixed vs sticky (fixed never moves; sticky sticks after scrolling)", "p": "Use sticky so it stays inside its card.", "s": 1}, {"t": "Container (centered box limiting width)", "p": "Wrap content in a centered max-width container.", "s": 1}, {"t": "Full-bleed (edge to edge)", "p": "Make the dashboard full-bleed on wide screens.", "s": 1}, {"t": "Grid (equal columns and rows)", "p": "KPI cards in a 4-column grid, 2 on tablet, 1 on mobile.", "s": 1}, {"t": "Flex row (items in one line)", "p": "Put label and value in a row, pushed to opposite ends.", "s": 1}, {"t": "Flex column (items stacked)", "p": "Stack the form sections vertically with equal spacing.", "s": 1}, {"t": "Gap (space between siblings)", "p": "Use a consistent 16px gap between cards.", "s": 1}, {"t": "Padding (space inside a box)", "p": "Give every card 16px padding.", "s": 1}, {"t": "Margin (space outside a box)", "p": "Remove the extra top margin above the heading.", "s": 1}, {"t": "Gutter (space between grid columns)", "p": "Use 24px gutters between columns.", "s": 1}, {"t": "Whitespace (breathing room)", "p": "Add whitespace; this form feels cramped.", "s": 1}, {"t": "Density (how tightly rows are packed)", "p": "Add a compact / comfortable density toggle.", "s": 1}, {"t": "Master-detail (list left, details right)", "p": "Order list on the left, selected order on the right.", "s": 1}, {"t": "Split view (two resizable panes)", "p": "Let me drag the divider to resize the two panes.", "s": 1}, {"t": "Three-column layout", "p": "Filters left, results middle, preview right.", "s": 1}, {"t": "Card (rounded box grouping content)", "p": "Put each section in a white card with a soft shadow.", "s": 1}, {"t": "Panel (section box with a title bar)", "p": "Put line items in a panel titled 'Items'.", "s": 1}, {"t": "Divider (thin horizontal line)", "p": "Separate header fields from totals with a divider.", "s": 1}, {"t": "Tabs (labels that switch content)", "p": "Add tabs: Details, Addresses, Attachments, History.", "s": 1}, {"t": "Vertical tabs (tabs down the left)", "p": "Use vertical tabs for the settings page.", "s": 1}, {"t": "Accordion (stacked expandable sections)", "p": "Sidebar submenus as an accordion, one open at a time.", "s": 1}, {"t": "Collapsible section", "p": "Let users collapse 'Terms' and remember the state.", "s": 1}, {"t": "Wizard (numbered steps, Back/Next)", "p": "Split this long form into a 4-step wizard.", "s": 1}, {"t": "Stage stepper (dots joined by a line)", "p": "Show stages: Knitting → Dyeing → Printing → Packaging.", "s": 1}, {"t": "Hero (big banner at the top)", "p": "Add a hero with headline, subtext and one button.", "s": 1}, {"t": "Above the fold (visible without scrolling)", "p": "Keep the KPIs above the fold.", "s": 1}, {"t": "Viewport (visible screen area)", "p": "Fill the viewport height; no page-level scroll.", "s": 1}, {"t": "Scroll container (only this box scrolls)", "p": "Only the table body should scroll.", "s": 1}, {"t": "Overflow (content spilling out)", "p": "Fix the horizontal overflow on mobile.", "s": 1}, {"t": "Horizontal scroll", "p": "Allow sideways scroll inside the wide table only.", "s": 1}, {"t": "Layering / z-index (what sits on top)", "p": "The dropdown hides behind the table; bring it on top.", "s": 1}, {"t": "Backdrop (dim layer behind a popup)", "p": "Dim the page when the modal opens.", "s": 1}, {"t": "FAB (round floating button, bottom-right)", "p": "On mobile, add a FAB for 'New Entry'.", "s": 1}, {"t": "Bottom nav (tab bar at the bottom on phones)", "p": "Use a 4-icon bottom nav on mobile.", "s": 1}, {"t": "Toolbar (row of action buttons)", "p": "Toolbar above the table: New, Export, Refresh.", "s": 1}, {"t": "Action bar (sticky Save/Cancel strip)", "p": "Keep Save and Cancel in a sticky bottom bar.", "s": 1}, {"t": "Status ribbon (coloured corner label)", "p": "Show document status as a ribbon at top-right.", "s": 1}, {"t": "Menu search", "p": "Add a 'Search menus' box that filters the sidebar.", "s": 1}, {"t": "Active item (highlighted current menu)", "p": "Highlight the active menu with a lighter background.", "s": 1}, {"t": "Nested menu", "p": "Support two levels of menu nesting.", "s": 1}, {"t": "Mega menu (wide dropdown with columns)", "p": "Open Reports as a mega menu with three columns.", "s": 1}, {"t": "Context switcher (pill to change unit/company)", "p": "Add a unit switcher pill in the top bar.", "s": 1}, {"t": "User menu (avatar dropdown)", "p": "Avatar opens Profile, Settings, Sign out.", "s": 1}, {"t": "Notification bell (bell with red count)", "p": "Bell shows unread count; click opens a list.", "s": 1}, {"t": "Inspector (details panel on the right)", "p": "Clicking a row opens an inspector on the right.", "s": 1}, {"t": "Aspect ratio", "p": "Keep chart cards at 16:9.", "s": 1}, {"t": "Alignment", "p": "Right-align every numeric column.", "s": 1}, {"t": "Baseline alignment", "p": "Align labels and inputs on one baseline.", "s": 1}, {"t": "Visual hierarchy (what the eye sees first)", "p": "Make the grand total the most prominent thing.", "s": 1}, {"t": "Type scale (set of text sizes)", "p": "Use only three sizes: title, body, caption.", "s": 1}, {"t": "Font weight", "p": "Semibold for headings, regular for body.", "s": 1}, {"t": "Line height", "p": "Increase line height in paragraphs.", "s": 1}, {"t": "Ellipsis (text cut with …)", "p": "Truncate long names; show full text on hover.", "s": 1}, {"t": "Line clamp", "p": "Clamp descriptions to two lines.", "s": 1}, {"t": "Border radius (rounded corners)", "p": "Use 12px rounded corners on cards.", "s": 1}, {"t": "Elevation (shadow depth)", "p": "Soft shadow on cards, stronger on modals.", "s": 1}, {"t": "Border", "p": "Use 1px light borders instead of shadows.", "s": 1}, {"t": "Palette", "p": "Blue primary, gray neutrals, green/amber/red for status.", "s": 1}, {"t": "Primary colour", "p": "Use the primary colour only for the main action.", "s": 1}, {"t": "Semantic colours", "p": "Green success, amber warning, red error, blue info.", "s": 1}, {"t": "Gradient", "p": "Give KPI tiles a subtle gradient.", "s": 1}, {"t": "Dark mode", "p": "Add a light/dark toggle and remember it.", "s": 1}, {"t": "Design tokens (named colours and spacing)", "p": "Define colours and spacing once and reuse them.", "s": 1}, {"t": "Contrast", "p": "Fix the faint gray text; meet WCAG AA.", "s": 1}, {"t": "Icon set", "p": "Use one icon set, 20px, same stroke everywhere.", "s": 1}, {"t": "Icon + label", "p": "Every icon button gets a label or tooltip.", "s": 1}, {"t": "Logo placement", "p": "Logo at sidebar top; click goes to dashboard.", "s": 1}, {"t": "Favicon and title", "p": "Add a favicon and a page title per screen.", "s": 1}, {"t": "Placeholder block", "p": "Leave a labelled box where the chart will come later.", "s": 1}, {"t": "Breakpoint (width where layout changes)", "p": "Below 768px, stack the columns.", "s": 1}, {"t": "Mobile-first", "p": "Design for phone first, then widen.", "s": 1}, {"t": "Tablet layout", "p": "On tablet: two columns, collapsed sidebar.", "s": 1}, {"t": "Touch target", "p": "Buttons at least 44px tall on mobile.", "s": 1}, {"t": "Safe area", "p": "Respect the phone notch and home bar.", "s": 1}, {"t": "Print layout", "p": "Print view: hide sidebar and buttons, A4 portrait.", "s": 1}, {"t": "Page break", "p": "Never break a table row across pages.", "s": 1}, {"t": "Letterhead", "p": "Print with logo left, company address right.", "s": 1}, {"t": "Kanban (columns of draggable cards)", "p": "Show orders as a Kanban board by status.", "s": 1}, {"t": "Timeline (vertical line with dated events)", "p": "Show document history as a timeline.", "s": 1}, {"t": "Calendar view", "p": "Show dispatch plans on a month calendar.", "s": 1}, {"t": "Gantt (bars on a time axis)", "p": "Show production orders as a Gantt by machine.", "s": 1}, {"t": "Tree view (indented expandable hierarchy)", "p": "Show the BOM as a tree.", "s": 1}, {"t": "Dashboard layout", "p": "KPIs on top, charts in the middle, recent activity below.", "s": 1}, {"t": "Widget", "p": "Each dashboard block loads and fails on its own.", "s": 1}, {"t": "Bento grid (mixed-size tiles)", "p": "One large tile and four small ones.", "s": 1}, {"t": "Landing page", "p": "Hero, three features, login button.", "s": 1}, {"t": "Login screen", "p": "Centered card: logo, email, password, sign in.", "s": 1}, {"t": "Settings page", "p": "Categories on the left, form on the right.", "s": 1}, {"t": "404 page", "p": "Friendly not-found page with 'Back to dashboard'.", "s": 1}, {"t": "Wireframe (boxes-only sketch)", "p": "Describe the layout as a text wireframe before coding.", "s": 1}, {"t": "Primary button (solid, most prominent)", "p": "One primary button per screen.", "s": 2}, {"t": "Secondary button (outlined)", "p": "Make Cancel a secondary button.", "s": 2}, {"t": "Ghost button (text only, no border)", "p": "Use ghost buttons for low-priority actions.", "s": 2}, {"t": "Destructive button (red)", "p": "Delete must be red and ask for confirmation.", "s": 2}, {"t": "Icon button", "p": "Use icon buttons for edit and delete in rows.", "s": 2}, {"t": "Button group (buttons joined together)", "p": "Join Day / Week / Month as a button group.", "s": 2}, {"t": "Split button (button + arrow menu)", "p": "Save with a dropdown: Save & New, Save & Close.", "s": 2}, {"t": "Toggle switch (on/off slider)", "p": "Use a switch for Active / Inactive.", "s": 2}, {"t": "Checkbox", "p": "Checkboxes for multi-select options.", "s": 2}, {"t": "Radio group (pick one)", "p": "Radio buttons for Shift A / B / C.", "s": 2}, {"t": "Segmented control (pill with 2–4 options)", "p": "Switch List / Board with a segmented control.", "s": 2}, {"t": "Dropdown", "p": "Use a dropdown for fixed short lists.", "s": 2}, {"t": "Combobox (dropdown you can type in)", "p": "Make the vendor field a searchable combobox.", "s": 2}, {"t": "Multi-select", "p": "Allow choosing several machines, shown as chips.", "s": 2}, {"t": "Chip / tag (small rounded label)", "p": "Show selected filters as removable chips.", "s": 2}, {"t": "Badge (tiny label on something)", "p": "Add a 'New' badge on recent items.", "s": 2}, {"t": "Status pill (coloured rounded status)", "p": "Draft gray, Approved green, Rejected red pills.", "s": 2}, {"t": "Count badge", "p": "Show pending count next to the menu item.", "s": 2}, {"t": "Avatar (round photo or initials)", "p": "Show user initials in a coloured circle.", "s": 2}, {"t": "Avatar group (overlapping circles)", "p": "Show assignees as overlapping avatars, +3 for extras.", "s": 2}, {"t": "Tooltip (small hover hint)", "p": "Explain each icon with a tooltip.", "s": 2}, {"t": "Popover (small floating box on click)", "p": "Open quick filters in a popover.", "s": 2}, {"t": "Modal (centered popup blocking the page)", "p": "Open the create form in a modal.", "s": 2}, {"t": "Confirm dialog", "p": "Ask 'Are you sure?' before delete.", "s": 2}, {"t": "Full-screen modal", "p": "On mobile, forms open full screen.", "s": 2}, {"t": "Side sheet (panel from the right)", "p": "Open record details in a right side sheet.", "s": 2}, {"t": "Bottom sheet (panel rising from the bottom)", "p": "On phones, show actions in a bottom sheet.", "s": 2}, {"t": "Toast (small message that auto-hides)", "p": "Show a green toast after save.", "s": 2}, {"t": "Banner (full-width message strip)", "p": "Show a yellow banner when offline.", "s": 2}, {"t": "Inline alert (message box inside the page)", "p": "Show a red inline alert above the form on failure.", "s": 2}, {"t": "Kebab menu (three vertical dots)", "p": "Put row actions behind a kebab menu.", "s": 2}, {"t": "Meatball menu (three horizontal dots)", "p": "Use a meatball menu on each card.", "s": 2}, {"t": "Context menu (right-click menu)", "p": "Right-click a row for quick actions.", "s": 2}, {"t": "Dropdown menu", "p": "Actions button opens a menu of bulk actions.", "s": 2}, {"t": "Command palette (Ctrl+K search box)", "p": "Add Ctrl+K to jump to any screen.", "s": 2}, {"t": "Search bar", "p": "Search box with a clear (×) button.", "s": 2}, {"t": "Global search", "p": "One search across orders, items and partners.", "s": 2}, {"t": "Filter chips", "p": "Quick filters as chips: Today, This Week, Pending.", "s": 2}, {"t": "Date picker", "p": "Calendar popup; default today.", "s": 2}, {"t": "Date range picker", "p": "From–to picker with presets like Last 7 days.", "s": 2}, {"t": "Time picker", "p": "24-hour time picker in 5-minute steps.", "s": 2}, {"t": "Slider", "p": "Slider for 0–100%.", "s": 2}, {"t": "Range slider (two handles)", "p": "Filter GSM with a min–max slider.", "s": 2}, {"t": "Number stepper (− value +)", "p": "Quantity with minus and plus buttons.", "s": 2}, {"t": "Progress bar", "p": "Show order completion as a progress bar.", "s": 2}, {"t": "Progress ring (circular)", "p": "Show efficiency % in a ring.", "s": 2}, {"t": "Spinner", "p": "Small spinner inside the button while saving.", "s": 2}, {"t": "Skeleton (gray pulsing placeholder)", "p": "Show skeleton rows while loading.", "s": 2}, {"t": "Pagination (page numbers, Prev/Next)", "p": "Paginate 25 rows per page.", "s": 2}, {"t": "Load more", "p": "Use a 'Load more' button instead of page numbers.", "s": 2}, {"t": "Infinite scroll", "p": "Load the next page when I reach the bottom.", "s": 2}, {"t": "Carousel", "p": "Swipeable carousel of product images.", "s": 2}, {"t": "Gallery", "p": "Grid of thumbnails for lot photos.", "s": 2}, {"t": "Lightbox (image enlarged over a dark layer)", "p": "Click a thumbnail to open a lightbox.", "s": 2}, {"t": "File uploader", "p": "Upload button with progress and file name.", "s": 2}, {"t": "Drop zone (dashed box to drag files in)", "p": "Drag-and-drop zone for attachments.", "s": 2}, {"t": "Thumbnail", "p": "Show a small preview of each uploaded image.", "s": 2}, {"t": "Action card", "p": "Each card has title, status and two buttons.", "s": 2}, {"t": "KPI tile (big number with a label)", "p": "Tile showing today's production in metres.", "s": 2}, {"t": "Sparkline (tiny line chart, no axes)", "p": "Add a 7-day sparkline inside each tile.", "s": 2}, {"t": "Trend badge (+8.2% ↑)", "p": "Show change vs yesterday in green or red.", "s": 2}, {"t": "List item", "p": "Each item: icon, title, subtitle, right-side value.", "s": 2}, {"t": "Description list (label–value pairs)", "p": "Show record details as label–value pairs in two columns.", "s": 2}, {"t": "Tabs with counts", "p": "Pending (12), Approved (40), Rejected (3).", "s": 2}, {"t": "Tag input", "p": "Type and press Enter to add tags.", "s": 2}, {"t": "Rating stars", "p": "5-star rating for vendor quality.", "s": 2}, {"t": "Colour swatch", "p": "Show shade colour as a small swatch next to the name.", "s": 2}, {"t": "Code block", "p": "Show the SQL in a code block with a copy button.", "s": 2}, {"t": "Copy button", "p": "Copy the document number with one click.", "s": 2}, {"t": "Shortcut hint", "p": "Show 'Ctrl+S' beside the Save label.", "s": 2}, {"t": "Link", "p": "Make the PO number a link to the PO.", "s": 2}, {"t": "Back button", "p": "Add a back arrow to return to the list.", "s": 2}, {"t": "Close button (×)", "p": "Every modal has a × at top-right.", "s": 2}, {"t": "Chevron (› arrow showing expand)", "p": "Rotate the chevron when the section opens.", "s": 2}, {"t": "Drag handle (six-dot grip)", "p": "Add a grip to reorder rows.", "s": 2}, {"t": "Resize handle", "p": "Let me drag the column edge to resize.", "s": 2}, {"t": "Scroll-to-top", "p": "Show a back-to-top button after scrolling.", "s": 2}, {"t": "Callout (highlighted note box)", "p": "Show a blue info callout above the form.", "s": 2}, {"t": "Empty-state card", "p": "Icon, one line of text and a 'Create first' button.", "s": 2}, {"t": "Dismissible banner", "p": "Let users close the banner; don't show it again.", "s": 2}, {"t": "Announcement bar", "p": "Thin top strip for system notices.", "s": 2}, {"t": "Step dots", "p": "Small dots showing step 2 of 5.", "s": 2}, {"t": "Timeline item", "p": "Each event: time, user, action, old → new value.", "s": 2}, {"t": "Comment thread", "p": "Add comments with replies under each document.", "s": 2}, {"t": "Activity feed", "p": "Latest 20 actions across the module.", "s": 2}, {"t": "Mention (@name)", "p": "Typing @ suggests users to notify.", "s": 2}, {"t": "Rich text editor", "p": "Basic editor: bold, list, link only.", "s": 2}, {"t": "Markdown preview", "p": "Show a live preview beside the text box.", "s": 2}, {"t": "Signature pad", "p": "Capture a finger signature on delivery.", "s": 2}, {"t": "QR code", "p": "Print a QR on the lot card that opens the lot page.", "s": 2}, {"t": "Barcode", "p": "Generate a Code-128 barcode for each roll.", "s": 2}, {"t": "Print button", "p": "Print opens a clean print view.", "s": 2}, {"t": "Export menu", "p": "Export as CSV, Excel or PDF.", "s": 2}, {"t": "Share dialog", "p": "Copy link or send by email.", "s": 2}, {"t": "Help icon (?)", "p": "Small ? beside tricky fields with an explanation.", "s": 2}, {"t": "Coach marks (guided tour bubbles)", "p": "Show a 4-step tour on first login.", "s": 2}, {"t": "Changelog popup", "p": "Show 'What's new' after an update.", "s": 2}, {"t": "Theme toggle", "p": "Sun/moon icon to switch theme.", "s": 2}, {"t": "Language switcher", "p": "English / Hindi switch in the user menu.", "s": 2}, {"t": "Variants (same component, different styles)", "p": "Give the button sizes sm/md/lg and four colours.", "s": 2}, {"t": "Text input", "p": "Single-line input with a label above.", "s": 3}, {"t": "Label", "p": "Every field has a visible label, not just a placeholder.", "s": 3}, {"t": "Placeholder (gray hint inside the box)", "p": "Use placeholders as examples, e.g. 'KNT-01'.", "s": 3}, {"t": "Helper text (small note under a field)", "p": "Add helper text: 'In kg, up to 3 decimals'.", "s": 3}, {"t": "Required mark (red *)", "p": "Mark required fields with a red asterisk.", "s": 3}, {"t": "Inline validation", "p": "Show the error under the field, in red.", "s": 3}, {"t": "Validate on blur (when leaving the field)", "p": "Validate when I leave the field, not on every key.", "s": 3}, {"t": "Validate on submit", "p": "Check everything again on Save.", "s": 3}, {"t": "Error summary", "p": "List all errors at the top; clicking jumps to the field.", "s": 3}, {"t": "Disabled field (grayed, unusable)", "p": "Disable the field until a vendor is chosen.", "s": 3}, {"t": "Read-only field (visible, not editable)", "p": "Show the total as read-only.", "s": 3}, {"t": "Default value", "p": "Default date to today and shift to current shift.", "s": 3}, {"t": "Auto-fill", "p": "Choosing an item fills unit, rate and tax.", "s": 3}, {"t": "Auto-number", "p": "Generate PO-2026-0001 automatically on save.", "s": 3}, {"t": "Auto stamp", "p": "Fill created-by and created-at automatically.", "s": 3}, {"t": "Input mask", "p": "Force phone number into a 10-digit pattern.", "s": 3}, {"t": "Numeric input", "p": "Numbers only; open the number keypad on mobile.", "s": 3}, {"t": "Decimal precision", "p": "Weight to 3 decimals, amount to 2.", "s": 3}, {"t": "Unit suffix", "p": "Show 'kg' inside the right edge of the field.", "s": 3}, {"t": "Currency format", "p": "Show ₹ with Indian comma grouping.", "s": 3}, {"t": "Min / max", "p": "Efficiency must be between 0 and 100.", "s": 3}, {"t": "Character counter", "p": "Show 45/200 under the remarks box.", "s": 3}, {"t": "Textarea", "p": "Multi-line box for remarks, three rows.", "s": 3}, {"t": "Auto-grow", "p": "The textarea grows as I type.", "s": 3}, {"t": "Password field", "p": "Add a show/hide eye icon.", "s": 3}, {"t": "Type-ahead (results as you type)", "p": "Search items from the server after 2 characters.", "s": 3}, {"t": "Debounce (wait until typing pauses)", "p": "Debounce the search by 300 ms.", "s": 3}, {"t": "Cascading dropdowns", "p": "Choosing a category filters the item list.", "s": 3}, {"t": "Dependent field", "p": "The rate field depends on vendor and item.", "s": 3}, {"t": "Conditional field", "p": "Show 'Rejection reason' only if status is Rejected.", "s": 3}, {"t": "Field group", "p": "Group fields under headings: General, Delivery, Payment.", "s": 3}, {"t": "Form grid", "p": "Arrange header fields in a 3-column grid.", "s": 3}, {"t": "Inline edit", "p": "Click the value to edit it in place.", "s": 3}, {"t": "Editable cell", "p": "Double-click a cell to edit; Enter saves, Esc cancels.", "s": 3}, {"t": "Line-items grid", "p": "Rows of item, qty, rate, amount under the header.", "s": 3}, {"t": "Add a line", "p": "An 'Add a line' link at the bottom of the grid.", "s": 3}, {"t": "Delete row", "p": "Trash icon per row with undo.", "s": 3}, {"t": "Duplicate row", "p": "Copy a row with one click.", "s": 3}, {"t": "Reorder rows", "p": "Drag rows to reorder; save the sequence.", "s": 3}, {"t": "Computed column", "p": "Amount = qty × rate, read-only.", "s": 3}, {"t": "Row total", "p": "Show the line total at the row's right end.", "s": 3}, {"t": "Totals block", "p": "Subtotal, tax, discount, grand total below the grid.", "s": 3}, {"t": "Tax line", "p": "Calculate GST per line and show a tax summary.", "s": 3}, {"t": "Rounding rule", "p": "Round per line, then sum; show round-off separately.", "s": 3}, {"t": "Lookup column", "p": "Show on-hand stock beside each item, read-only.", "s": 3}, {"t": "Load lines", "p": "A button to load lines from the source document.", "s": 3}, {"t": "Paste from Excel", "p": "Let me paste rows copied from Excel into the grid.", "s": 3}, {"t": "CSV import", "p": "Upload a CSV to create many records.", "s": 3}, {"t": "Import mapping", "p": "Let me map CSV columns to fields before importing.", "s": 3}, {"t": "Import preview", "p": "Show the first 10 rows and errors before committing.", "s": 3}, {"t": "Error report", "p": "Download failed rows with the reason for each.", "s": 3}, {"t": "Template download", "p": "Give a sample CSV template to fill.", "s": 3}, {"t": "Scan input", "p": "The field accepts barcode scanner input and auto-submits.", "s": 3}, {"t": "Keyboard-first", "p": "I should finish the whole form without a mouse.", "s": 3}, {"t": "Enter to next", "p": "Enter moves to the next field; on the last one it adds a row.", "s": 3}, {"t": "Tab order", "p": "Tab should follow the visual order.", "s": 3}, {"t": "Autofocus", "p": "Focus the first field when the form opens.", "s": 3}, {"t": "Shortcuts", "p": "Ctrl+S saves, Esc closes.", "s": 3}, {"t": "Button states", "p": "Save shows 'Saving…' then 'Saved'.", "s": 3}, {"t": "Disable while saving", "p": "Disable Save until the request finishes.", "s": 3}, {"t": "Double-submit guard", "p": "Two fast clicks must not create two records.", "s": 3}, {"t": "Save draft", "p": "Allow saving incomplete forms as Draft.", "s": 3}, {"t": "Autosave", "p": "Autosave the draft every 10 seconds.", "s": 3}, {"t": "Unsaved warning", "p": "Warn me if I leave with unsaved changes.", "s": 3}, {"t": "Dirty state (form changed since load)", "p": "Enable Save only when something changed.", "s": 3}, {"t": "Reset", "p": "A Reset button restores the last saved values.", "s": 3}, {"t": "Save & New", "p": "After save, open a blank form with the same date and shift.", "s": 3}, {"t": "Save & Close", "p": "After save, return to the list.", "s": 3}, {"t": "Clone", "p": "Clone this record into a new Draft.", "s": 3}, {"t": "Review step", "p": "Show a summary screen before the final submit.", "s": 3}, {"t": "Attachment field", "p": "Attach up to 5 files per document.", "s": 3}, {"t": "File limits", "p": "Allow only PDF/JPG/PNG up to 5 MB.", "s": 3}, {"t": "Image preview", "p": "Preview the photo before upload.", "s": 3}, {"t": "Camera capture", "p": "On mobile, open the camera directly.", "s": 3}, {"t": "Back-date rule", "p": "Allow back-dated entry up to 2 days; older needs a manager.", "s": 3}, {"t": "Future-date block", "p": "Don't allow future dates.", "s": 3}, {"t": "Shift selector", "p": "Pre-select the shift from the current time.", "s": 3}, {"t": "Duplicate check", "p": "Warn if the same machine, date and shift already exist.", "s": 3}, {"t": "Unique check", "p": "Check the item code is unique as I type.", "s": 3}, {"t": "Cross-field validation", "p": "End time must be after start time.", "s": 3}, {"t": "Business rule", "p": "Issue qty cannot exceed on-hand stock.", "s": 3}, {"t": "Warning vs block", "p": "Over-receipt above 5% is a warning; above 10% is blocked.", "s": 3}, {"t": "Destructive confirm", "p": "Confirm before clearing all lines.", "s": 3}, {"t": "Success feedback", "p": "After save, show the new document numbe", "s": 3}];
+const SECS={1:'1. Layout & page structure',2:'2. UI components',3:'3. Forms & data entry'};
+const VIS=[...S1,...S2,...S3];
+if(VIS.length!==DATA.length) console.error('mismatch',VIS.length,DATA.length);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sec=0;
+function cardHTML(d,i){const v=VIS[i]||['',''];const m=d.t.match(/^(.*?)\s*\((.*)\)$/);const name=m?m[1]:d.t, sub=m?m[2]:'';
+return `<article class="vcard bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col" data-i="${i}">
+<div class="px-3 pt-3 flex items-start gap-2"><span class="shrink-0 w-9 h-7 rounded-lg bg-blue-700 text-white text-xs font-bold flex items-center justify-center">${i+1}</span>
+<div class="min-w-0"><h3 class="font-semibold text-[15px] leading-tight">${esc(name)}</h3>${sub?`<p class="text-xs text-slate-500">${esc(sub)}</p>`:''}</div></div>
+<div class="p-3"><div class="vis relative w-full bg-slate-100 rounded-lg border border-slate-200 overflow-hidden text-[10px] text-slate-700 select-none" aria-hidden="true">${v[1]}</div></div>
+<p class="px-3 text-sm text-slate-700"><b>💡 Matlab:</b> ${esc(v[0])}</p>
+<div class="m-3 mt-2 rounded-lg bg-slate-900 text-slate-100 p-2.5 text-[13px] flex gap-2 items-start"><span class="flex-1"><span class="text-blue-300 text-xs block mb-0.5">🗣 Claude ko bolo</span>${esc(d.p)}</span>
+<button class="cp shrink-0 h-8 px-2 rounded-md bg-white/10 hover:bg-white/20 text-xs" data-p="${esc(d.p)}">⧉ Copy</button></div></article>`}
+const grid=document.getElementById('grid');
+grid.innerHTML=DATA.map(cardHTML).join('');
+const cards=[...grid.children];
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=[[0,'All (284)'],[1,SECS[1]+' (100)'],[2,SECS[2]+' (100)'],[3,SECS[3]+' (84)']].map(([k,t])=>`<button data-s="${k}" class="tab shrink-0 h-8 px-3 rounded-full">${t}</button>`).join('');
+function apply(){const q=document.getElementById('q').value.trim().toLowerCase();let n=0;
+cards.forEach((c,i)=>{const d=DATA[i];const ok=(!sec||d.s==sec)&&(!q||(d.t+' '+d.p+' '+(VIS[i]||[''])[0]).toLowerCase().includes(q));c.style.display=ok?'':'none';if(ok)n++});
+document.getElementById('count').textContent=n+' terms dikh rahe hain';document.getElementById('empty').classList.toggle('hidden',n>0);
+tabs.querySelectorAll('.tab').forEach(b=>{const a=b.dataset.s==sec;b.className='tab shrink-0 h-8 px-3 rounded-full '+(a?'bg-white text-blue-700 font-semibold':'bg-blue-600 text-blue-50 hover:bg-blue-500')});
+try{localStorage.setItem('vg-sec',sec)}catch(e){}}
+tabs.onclick=e=>{const b=e.target.closest('.tab');if(b){sec=+b.dataset.s;apply();window.scrollTo({top:0})}};
+let t;document.getElementById('q').oninput=()=>{clearTimeout(t);t=setTimeout(apply,200)};
+function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.remove('hidden');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),1800)}
+async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Copy blocked — text select karke copy karo')}}
+grid.onclick=e=>{const b=e.target.closest('.cp');if(b)copy(b.dataset.p,'✓ Prompt copied')};
+document.getElementById('copyall').onclick=()=>{const list=cards.filter(c=>c.style.display!=='none').map(c=>{const i=+c.dataset.i;return (i+1)+'. '+DATA[i].p});copy(list.join('\n'),'✓ '+list.length+' prompts copied')};
+try{sec=+(localStorage.getItem('vg-sec')||0)}catch(e){}
+apply();
+</script></body></html>
